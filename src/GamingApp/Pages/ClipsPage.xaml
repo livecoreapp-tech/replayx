@@ -8,28 +8,40 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,14" Padding="14">
-            <StackPanel Orientation="Horizontal">
-                <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
-                    <TextBlock Text="Clips" Style="{StaticResource PageHeader}" Margin="0,0,0,0" FontSize="20"/>
-                    <TextBlock Text="Clipbibliotheek" Style="{StaticResource PageSubtitle}" Margin="0,-2,0,0" FontSize="10"/>
-                </StackPanel>
-                <TextBox x:Name="SearchBox" Width="220" Style="{StaticResource Box}"
-                         VerticalAlignment="Center" TextChanged="Filter_Changed"
-                         ToolTip="Zoeken op naam, game of event"/>
-                <ComboBox x:Name="GameFilter" Width="180" Style="{StaticResource Combo}"
-                          Margin="12,0,0,0" VerticalAlignment="Center" SelectionChanged="Filter_Changed"/>
-                <ComboBox x:Name="EventFilter" Width="170" Style="{StaticResource Combo}"
-                          Margin="12,0,0,0" VerticalAlignment="Center" SelectionChanged="Filter_Changed"/>
-                <ComboBox x:Name="SourceFilter" Width="140" Style="{StaticResource Combo}"
-                          Margin="12,0,0,0" VerticalAlignment="Center" SelectionChanged="Filter_Changed"/>
-                <ComboBox x:Name="DateFilter" Width="130" Style="{StaticResource Combo}"
-                          Margin="12,0,0,0" VerticalAlignment="Center" SelectionChanged="Filter_Changed"/>
-                <ToggleButton x:Name="FavFilter" Style="{StaticResource Chip}" Margin="12,0,0,0"
-                              Padding="12,7" VerticalAlignment="Center" Content="★ Favorieten"
-                              Checked="Filter_Changed" Unchecked="Filter_Changed"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,0,0,0">
-                    <Button Content="Ververs" Style="{StaticResource Btn}" Click="Refresh_Click"/>
-                    <Button Content="Clipvault" Style="{StaticResource Btn}" Click="OpenFolder_Click" Margin="0"/>
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <StackPanel DockPanel.Dock="Left" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <TextBlock Text="Clips" Style="{StaticResource PageHeader}" Margin="0,0,0,0" FontSize="20"/>
+                        <TextBlock Text="Clipbibliotheek per game en event" Style="{StaticResource PageSubtitle}" Margin="0,-2,0,0" FontSize="10"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Ververs" Style="{StaticResource Btn}" Click="Refresh_Click"/>
+                        <Button Content="Clipvault" Style="{StaticResource Btn}" Click="OpenFolder_Click" Margin="0"/>
+                    </StackPanel>
+                    <TextBox x:Name="SearchBox" Width="220" Style="{StaticResource Box}"
+                             VerticalAlignment="Center" TextChanged="Filter_Changed"
+                             ToolTip="Zoeken op naam, game of event"/>
+                </DockPanel>
+
+                <ComboBox x:Name="GameFilter" Style="{StaticResource Combo}" Visibility="Collapsed" SelectionChanged="Filter_Changed"/>
+                <ComboBox x:Name="EventFilter" Style="{StaticResource Combo}" Visibility="Collapsed" SelectionChanged="Filter_Changed"/>
+
+                <TextBlock Text="GAMES" Style="{StaticResource Muted}" FontSize="9" FontWeight="Bold" Margin="0,0,0,5"/>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="GameTabs" Orientation="Horizontal"/>
+                </ScrollViewer>
+
+                <TextBlock Text="CLIP-TYPES" Style="{StaticResource Muted}" FontSize="9" FontWeight="Bold" Margin="0,10,0,5"/>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="EventTabs" Orientation="Horizontal"/>
+                </ScrollViewer>
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <ComboBox x:Name="SourceFilter" Width="140" Style="{StaticResource Combo}" SelectionChanged="Filter_Changed"/>
+                    <ComboBox x:Name="DateFilter" Width="130" Style="{StaticResource Combo}" Margin="8,0,0,0" SelectionChanged="Filter_Changed"/>
+                    <ToggleButton x:Name="FavFilter" Style="{StaticResource Chip}" Margin="8,0,0,0"
+                                  Padding="12,7" Content="★ Favorieten"
+                                  Checked="Filter_Changed" Unchecked="Filter_Changed"/>
                 </StackPanel>
             </StackPanel>
         </Border>

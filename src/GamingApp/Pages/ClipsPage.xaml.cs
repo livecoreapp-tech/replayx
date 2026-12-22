@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -16,6 +17,9 @@ namespace GamingApp.Pages;
 public partial class ClipsPage : UserControl, IAppPage
 {
     private List<ClipInfo> _all = new();
+    private string _gameTab = "Alle games";
+    private string _eventTabKey = "";
+    private string _eventTabName = "Alle clip-types";
 
     public ClipsPage()
     {
@@ -35,19 +39,108 @@ public partial class ClipsPage : UserControl, IAppPage
     {
         try
         {
-            var games = _all.Select(c => c.GameName).Distinct().OrderBy(x => x).ToList();
-            var current = GameFilter.SelectedItem as string;
-            GameFilter.ItemsSource = new[] { "Alle games" }.Concat(games).ToList();
-            if (current != null && games.Contains(current)) GameFilter.SelectedItem = current;
-            else GameFilter.SelectedIndex = 0;
+            var games = _all.Select(c => c.GameName).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct()
+                .OrderBy(x => x).ToList();
+            if (games.Count == 0)
+                games = Database.Instance.GetGames().Select(g => g.Name).Distinct().ToList();
 
-            var events = _all.Select(c => c.EventName).Where(x => !string.IsNullOrEmpty(x)).Distinct().OrderBy(x => x).ToList();
-            var currentEv = EventFilter.SelectedItem as string;
-            EventFilter.ItemsSource = new[] { "Alle events" }.Concat(events).ToList();
-            if (currentEv != null && events.Contains(currentEv)) EventFilter.SelectedItem = currentEv;
-            else EventFilter.SelectedIndex = 0;
+            GameTabs.Children.Clear();
+            BuildGameTab("Alle games");
+            foreach (var game in games) BuildGameTab(game);
+
+            BuildEventTabs();
+
+            // Vroegere dropdownvarianten blijven intern beschikbaar voor codecompatibiliteit.
+            GameFilter.ItemsSource = new[] { "Alle games" }.Concat(games).ToList();
+            EventFilter.ItemsSource = new[] { "Alle events" }.Concat(
+                _all.Select(c => c.EventName).Where(x => !string.IsNullOrEmpty(x)).Distinct()).ToList();
         }
-        catch { }
+        catch (Exception ex) { App.Log("CLIPS", ex.ToString()); }
+    }
+
+    private void BuildGameTab(string name)
+    {
+        var tab = new ToggleButton
+        {
+            Content = name,
+            Style = (Style)FindResource("Chip"),
+            Margin = new Thickness(0, 0, 7, 0),
+            IsChecked = string.Equals(_gameTab, name, StringComparison.OrdinalIgnoreCase)
+        };
+        tab.Checked += (_, _) =>
+        {
+            _gameTab = name;
+            foreach (var child in GameTabs.Children)
+                if (child is ToggleButton other && !ReferenceEquals(other, tab)) other.IsChecked = false;
+            _eventTabKey = "";
+            _eventTabName = "Alle clip-types";
+            BuildEventTabs();
+            ApplyFilter();
+        };
+        GameTabs.Children.Add(tab);
+    }
+
+    private void BuildEventTabs()
+    {
+        EventTabs.Children.Clear();
+
+        var allTab = new ToggleButton
+        {
+            Content = "Alle clip-types",
+            Style = (Style)FindResource("Chip"),
+            Margin = new Thickness(0, 0, 7, 0),
+            IsChecked = string.IsNullOrEmpty(_eventTabKey)
+        };
+        allTab.Checked += (_, _) =>
+        {
+            foreach (var child in EventTabs.Children)
+                if (child is ToggleButton other && !ReferenceEquals(other, allTab)) other.IsChecked = false;
+            _eventTabKey = "";
+            _eventTabName = "Alle clip-types";
+            ApplyFilter();
+        };
+        EventTabs.Children.Add(allTab);
+
+        IEnumerable<EventConfig> events;
+        if (!string.Equals(_gameTab, "Alle games", StringComparison.OrdinalIgnoreCase))
+        {
+            var game = Database.Instance.GetGames().FirstOrDefault(g =>
+                string.Equals(g.Name, _gameTab, StringComparison.OrdinalIgnoreCase));
+            events = game == null ? Array.Empty<EventConfig>() : Database.Instance.GetEvents(game.Id);
+        }
+        else
+        {
+            events = _all
+                .Where(c => !string.IsNullOrWhiteSpace(c.EventKey))
+                .GroupBy(c => c.EventKey, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new EventConfig
+                {
+                    EventKey = g.Key,
+                    Name = g.Select(c => c.EventName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))
+                           ?? g.Key.Replace('_', ' ')
+                });
+        }
+
+        foreach (var ev in events.Where(e => e.Enabled).DistinctBy(e => e.EventKey, StringComparer.OrdinalIgnoreCase)
+                                .OrderBy(e => e.Name))
+        {
+            var tab = new ToggleButton
+            {
+                Content = ev.Name,
+                Style = (Style)FindResource("Chip"),
+                Margin = new Thickness(0, 0, 7, 0),
+                IsChecked = string.Equals(_eventTabKey, ev.EventKey, StringComparison.OrdinalIgnoreCase)
+            };
+            tab.Checked += (_, _) =>
+            {
+                foreach (var child in EventTabs.Children)
+                    if (child is ToggleButton other && !ReferenceEquals(other, tab)) other.IsChecked = false;
+                _eventTabKey = ev.EventKey;
+                _eventTabName = ev.Name;
+                ApplyFilter();
+            };
+            EventTabs.Children.Add(tab);
+        }
     }
 
     private void Load()
@@ -77,13 +170,11 @@ public partial class ClipsPage : UserControl, IAppPage
                 (c.GameName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
                 (c.EventName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
 
-        var game = GameFilter?.SelectedItem as string;
-        if (!string.IsNullOrEmpty(game) && game != "Alle games")
-            query = query.Where(c => c.GameName == game);
+        if (!string.Equals(_gameTab, "Alle games", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(c => string.Equals(c.GameName, _gameTab, StringComparison.OrdinalIgnoreCase));
 
-        var ev = EventFilter?.SelectedItem as string;
-        if (!string.IsNullOrEmpty(ev) && ev != "Alle events")
-            query = query.Where(c => c.EventName == ev);
+        if (!string.IsNullOrEmpty(_eventTabKey))
+            query = query.Where(c => string.Equals(c.EventKey, _eventTabKey, StringComparison.OrdinalIgnoreCase));
 
         var source = SourceFilter?.SelectedItem as string;
         if (source == "Handmatig") query = query.Where(c => c.Source == "manual");

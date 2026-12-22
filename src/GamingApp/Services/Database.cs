@@ -377,7 +377,8 @@ public sealed class Database : IDisposable
             case "Rocket League":
                 return new[]
                 {
-                    Ev("goal", "Goal", 30, 15, 5, 5),
+                    Ev("goal", "Eigen doelpunt", 30, 15, 5, 5),
+                    Ev("opp_goal", "Tegendoelpunt", 30, 15, 5, 5),
                     Ev("save", "Save", 25, 10, 8, 5),
                     Ev("assist", "Assist", 25, 10, 8, 5),
                     Ev("shot", "Shot", 20, 8, 6, 4),
@@ -481,7 +482,14 @@ public sealed class Database : IDisposable
             case "Rocket League":
                 return new[]
                 {
+                    R("goal", "ocr", "", @"(?i)(goal|doelpunt|own goal)", "{\"interval\":1.5,\"region\":\"0,0,1920,1080\"}"),
+                    R("opp_goal", "ocr", "", @"(?i)(opponent scored|opposing team scored|conceded|goal against|tegen doelpunt|tegenstander scoort)", "{\"interval\":1.5,\"region\":\"0,0,1920,1080\"}"),
+                    R("win", "ocr", "", @"(?i)(victory|match won|you win|winner|gewonnen|victory|winner)", "{\"interval\":2.5,\"region\":\"0,0,1920,1080\"}"),
                     A("goal", 0.8, 6.0),
+                    A("save", 0.75, 5.0),
+                    A("assist", 0.75, 8.0),
+                    A("demo", 0.78, 6.0),
+                    A("opp_goal", 0.78, 6.0),
                     A("win", 0.75, 25.0),
                 };
             default:
@@ -528,6 +536,7 @@ public sealed class Database : IDisposable
             "combat" => (0.66, 4),
             "storm" => (0.7, 20),
             "goal" => (0.8, 6),
+            "opp_goal" => (0.78, 6),
             "save" => (0.75, 5),
             "assist" => (0.75, 8),
             "shot" => (0.72, 4),
@@ -550,7 +559,7 @@ public sealed class Database : IDisposable
     /// <summary>Vult ontbrekende standaard-events en -regels aan (eenmalig per DB).</summary>
     public void EnsureEventPresets()
     {
-        if (GetSetting("event_presets_v1", "0") == "1") return;
+        if (GetSetting("event_presets_v2", "0") == "1") return;
         try
         {
             Exec("DELETE FROM event_rules WHERE source NOT IN ('log','audio','ocr');");
@@ -579,7 +588,7 @@ public sealed class Database : IDisposable
                     });
                 }
             }
-            SetSetting("event_presets_v1", "1");
+            SetSetting("event_presets_v2", "1");
         }
         catch { }
     }
