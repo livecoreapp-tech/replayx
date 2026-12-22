@@ -4,7 +4,10 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <DockPanel Margin="0,0,0,12">
-                <TextBlock DockPanel.Dock="Left" Text="Hotkeys" Style="{StaticResource H1}"/>
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Hotkeys" Style="{StaticResource PageHeader}" Margin="0,0,0,2"/>
+                    <TextBlock Text="Clippen, opnemen en mutecombinaties beheren." Style="{StaticResource PageSubtitle}" Margin="0,0,0,0"/>
+                </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Toevoegen" Style="{StaticResource Btn}" Click="Add_Click"/>
                     <Button Content="Opslaan + toepassen" Style="{StaticResource BtnPrimary}"

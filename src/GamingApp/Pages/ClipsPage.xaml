@@ -9,8 +9,10 @@
 
         <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,14" Padding="14">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Clips" Style="{StaticResource H1}" FontSize="20"
-                           VerticalAlignment="Center" Margin="0,0,18,0"/>
+                <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
+                    <TextBlock Text="Clips" Style="{StaticResource PageHeader}" Margin="0,0,0,0" FontSize="20"/>
+                    <TextBlock Text="Clipbibliotheek" Style="{StaticResource PageSubtitle}" Margin="0,-2,0,0" FontSize="10"/>
+                </StackPanel>
                 <TextBox x:Name="SearchBox" Width="220" Style="{StaticResource Box}"
                          VerticalAlignment="Center" TextChanged="Filter_Changed"
                          ToolTip="Zoeken op naam, game of event"/>

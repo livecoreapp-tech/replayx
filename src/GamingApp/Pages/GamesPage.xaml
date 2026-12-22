@@ -9,7 +9,7 @@
 
         <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Games"/>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SurfaceHeader}" Text="Games"/>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBox x:Name="NewGameName" Width="150" Style="{StaticResource Box}"

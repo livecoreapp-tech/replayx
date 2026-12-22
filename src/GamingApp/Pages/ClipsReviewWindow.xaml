@@ -8,7 +8,7 @@
         ResizeMode="CanResizeWithGrip">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <TextBlock Text="Spel gesloten!" Style="{StaticResource H1}" FontSize="22"/>
+            <TextBlock Text="Spel gesloten!" Style="{StaticResource PageHeader}" FontSize="22"/>
             <TextBlock x:Name="SubtitleText" Style="{StaticResource Muted}" Margin="0,4,0,0"
                        Text="Deze clips zijn in deze sessie gemaakt. Bewaar je ze of gooi je ze weg?"/>
         </StackPanel>

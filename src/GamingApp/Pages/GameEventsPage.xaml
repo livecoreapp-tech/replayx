@@ -9,7 +9,7 @@
 
         <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
             <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Game"/>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SurfaceHeader}" Text="Game"/>
                 <ComboBox x:Name="GameCombo" DockPanel.Dock="Top" Style="{StaticResource Combo}"
                           SelectionChanged="GameCombo_Changed"/>
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Events" Margin="0,14,0,2"/>
@@ -42,7 +42,7 @@
         <Border Grid.Column="1" Style="{StaticResource Card}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource H2}" Text="Event details"/>
+                    <TextBlock Style="{StaticResource SurfaceHeader}" Text="Event details"/>
                     <TextBlock x:Name="EmptyHint" Style="{StaticResource Muted}"
                                Text="Selecteer links een event om de clip-instellingen en detectie aan te passen."/>
 
@@ -86,7 +86,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <TextBlock Style="{StaticResource H2}" Text="Detectie regels" Margin="0,18,0,4"/>
+                    <TextBlock Style="{StaticResource SurfaceHeader}" Text="Detectie regels" Margin="0,18,0,4"/>
                     <TextBlock Style="{StaticResource Muted}"
                                Text="Bron log: volg een logbestand en match met regex. Bron audio: herken een hard geluid via de input analyse. Bron ocr: lees tekst van het scherm met een regex."/>
                     <Grid Margin="0,10,0,4">

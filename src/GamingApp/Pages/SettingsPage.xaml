@@ -4,7 +4,10 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <DockPanel Margin="0,0,0,12">
-                <TextBlock DockPanel.Dock="Left" Text="Instellingen" Style="{StaticResource H1}"/>
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Instellingen" Style="{StaticResource PageHeader}" Margin="0,0,0,2"/>
+                    <TextBlock Text="FPS, opslag, updates, server en systeemopties." Style="{StaticResource PageSubtitle}" Margin="0,0,0,0"/>
+                </StackPanel>
                 <Button DockPanel.Dock="Right" Content="Opslaan" Style="{StaticResource BtnPrimary}"
                         HorizontalAlignment="Right" Click="Save_Click"/>
             </DockPanel>

@@ -4,7 +4,10 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
             <DockPanel Margin="0,0,0,12">
-                <TextBlock DockPanel.Dock="Left" Text="Audio Mixer" Style="{StaticResource H1}"/>
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Audio Mixer" Style="{StaticResource PageHeader}" Margin="0,0,0,2"/>
+                    <TextBlock Text="Routering, invoer, uitvoer en microfoonmonitoring." Style="{StaticResource PageSubtitle}" Margin="0,0,0,0"/>
+                </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                     <TextBlock x:Name="EngineStatusText" Style="{StaticResource Muted}" VerticalAlignment="Center"
                                Margin="0,0,14,0" Text=""/>

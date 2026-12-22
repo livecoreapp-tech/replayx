@@ -20,7 +20,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="REPLAYX  /  HOME" Style="{StaticResource Muted}"
                                FontSize="10" FontWeight="Bold"/>
-                    <TextBlock Text="Performance Overview" Style="{StaticResource H1}"
+                    <TextBlock Text="Performance Overview" Style="{StaticResource PageHeader}"
                                FontSize="26" Margin="0,4,0,2"/>
                     <TextBlock x:Name="WelcomeSub" Style="{StaticResource Muted}"
                                Text="Live metrics voor je huidige gamesessie."/>
