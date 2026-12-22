@@ -35,6 +35,8 @@
       <Link>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <!-- ffmpeg wordt als apart proces gestart en moet een echt bestand naast de EXE blijven. -->
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
     <Resource Include="Assets\wolfcore.png" />
     <Resource Include="Assets\wolfcore.ico" />

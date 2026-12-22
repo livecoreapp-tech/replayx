@@ -36,6 +36,10 @@ if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 Write-Host "[1/5] App bouwen..." -ForegroundColor Yellow
 dotnet publish $csproj -c Release -r win-x64 --self-contained true -o $publishDir
 if ($LASTEXITCODE -ne 0) { throw "Build mislukt" }
+if (-not (Test-Path (Join-Path $publishDir 'ffmpeg\ffmpeg.exe'))) {
+    throw "ffmpeg.exe ontbreekt in de build - publicatie afgebroken"
+}
+if (-not (Test-Path (Join-Path $publishDir 'REPLAYX.exe'))) { throw "REPLAYX.exe ontbreekt in de build" }
 
 # 2. Zip
 $zip = Join-Path $buildOut "REPLAYX-$Version.zip"

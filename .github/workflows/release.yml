@@ -49,6 +49,15 @@ jobs:
       - name: Build en publiceer (single-file)
         run: dotnet publish src\GamingApp\GamingApp.csproj -c Release -r win-x64 --self-contained true -o publish
 
+      - name: Controleer de build (SDK-versie en ffmpeg)
+        shell: pwsh
+        run: |
+          Write-Host "SDK: $((dotnet --version))"
+          Get-ChildItem publish | Select-Object Name, Length | Format-Table -AutoSize
+          if (-not (Test-Path 'publish\REPLAYX.exe'))    { throw 'REPLAYX.exe ontbreekt in de publish-map' }
+          if (-not (Test-Path 'publish\ffmpeg\ffmpeg.exe'))   { throw 'ffmpeg.exe ontbreekt in de publish-map' }
+          if (-not (Test-Path 'publish\ffmpeg\ffprobe.exe'))  { throw 'ffprobe.exe ontbreekt in de publish-map' }
+
       - name: Zip maken en hash berekenen
         id: pkg
         shell: pwsh
@@ -65,6 +74,21 @@ jobs:
           Write-Host "SHA256: $hash"
           Write-Host "Size:   $size bytes"
 
+      - name: Controleer dat de zip compleet is
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Get-ChildItem 'REPLAYX-*.zip' | Select-Object -First 1
+          $z = [IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try {
+            $names = $z.Entries | ForEach-Object { $_.FullName -replace '\\','/' }
+            $names | ForEach-Object { "  $_" }
+            foreach ($must in @('REPLAYX.exe', 'ffmpeg/ffmpeg.exe', 'ffmpeg/ffprobe.exe', 'wpfgfx_cor3.dll', 'e_sqlite3.dll')) {
+              if ($names -notcontains $must) { throw "Zip mist $must" }
+            }
+            Write-Host "Zip compleet: $($names.Count) bestanden"
+          } finally { $z.Dispose() }
+
       - name: Bouw installer (pakket in de exe ingebed)
         id: setup
         shell: pwsh
@@ -76,6 +100,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Installer build mislukt" }
           $exe = "REPLAYX-Setup-$version.exe"
           Move-Item "setup-out\REPLAYX-Setup.exe" $exe -Force
+          if ((Get-Item $exe).Length -le (Get-Item $zip).Length) {
+            throw "Installer is kleiner dan het pakket - het pakket is waarschijnlijk niet ingebed"
+          }
           $shash = (Get-FileHash -Algorithm SHA256 -Path $exe).Hash.ToLowerInvariant()
           "file=$exe"   >> $env:GITHUB_OUTPUT
           "hash=$shash" >> $env:GITHUB_OUTPUT
