@@ -103,8 +103,11 @@ public sealed class UpdateService
             string sha256 = match.Value.ToLowerInvariant();
 
             string changelog = Regex.Replace(body, "[0-9a-fA-F]{64}", "")
-                .Replace("SHA256:", "", StringComparison.OrdinalIgnoreCase)
+                // Setup-SHA256 vóór SHA256 afhandelen: "Setup-SHA256:" bevat "SHA256:",
+                // anders blijft er een losse "Setup-" in de changelog staan.
+                .Replace("Setup-SHA256:", "", StringComparison.OrdinalIgnoreCase)
                 .Replace("SHA-256:", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("SHA256:", "", StringComparison.OrdinalIgnoreCase)
                 .Trim();
 
             if (IsNewer(version, CurrentVersion))
