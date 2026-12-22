@@ -196,7 +196,7 @@ public partial class ClipsPage : UserControl, IAppPage
         buttons.Children.Add(MakeBtn("Afspelen", (Brush)FindResource("B.Accent2"), () => Play(c)));
         buttons.Children.Add(MakeBtn("Bewerken", (Brush)FindResource("B.Accent"), () => Edit(c)));
         buttons.Children.Add(MakeBtn(c.Favorite ? "★" : "☆", (Brush)FindResource("B.Warn"), () => ToggleFav(c)));
-        buttons.Children.Add(MakeBtn("Map", null, () => OpenFolder(c)));
+        buttons.Children.Add(MakeBtn("Vault", null, () => App.Runtime?.Notify("Clip beschermd in de app-vault.")));
         buttons.Children.Add(MakeBtn("Verwijderen", (Brush)FindResource("B.Danger"), () => Delete(c)));
         root.Children.Add(buttons);
 
@@ -225,7 +225,7 @@ public partial class ClipsPage : UserControl, IAppPage
         menu.Items.Add(MenuItemFor("Hernoemen", () => Rename(c)));
         menu.Items.Add(MenuItemFor("Exporteren...", () => Export(c)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuItemFor("Openen in Verkenner", () => OpenFolder(c)));
+        menu.Items.Add(MenuItemFor("Vault-beveiliging", () => App.Runtime?.Notify("Clip is versleuteld en alleen in REPLAYX afspeelbaar.")));
         menu.Items.Add(MenuItemFor("Verwijderen", () => Delete(c)));
         card.ContextMenu = menu;
         return card;
@@ -325,7 +325,8 @@ public partial class ClipsPage : UserControl, IAppPage
                 App.Runtime?.Notify("Clip niet gevonden: " + c.FilePath);
                 return;
             }
-            Process.Start(new ProcessStartInfo(c.FilePath) { UseShellExecute = true });
+            var player = new ClipPlaybackWindow(c) { Owner = Window.GetWindow(this) };
+            player.Show();
         }
         catch (Exception ex) { App.Runtime?.Notify("Afspelen mislukt: " + ex.Message); }
     }
@@ -382,8 +383,6 @@ public partial class ClipsPage : UserControl, IAppPage
     {
         var rt = App.Runtime;
         if (rt == null) return;
-        string root = string.IsNullOrWhiteSpace(rt.Settings.ClipsRoot) ? AppPaths.DefaultClipsRoot() : rt.Settings.ClipsRoot;
-        Directory.CreateDirectory(root);
-        Process.Start(new ProcessStartInfo(root) { UseShellExecute = true });
+        App.Runtime?.Notify("De clipvault is alleen toegankelijk via REPLAYX, niet via Verkenner.");
     }
 }

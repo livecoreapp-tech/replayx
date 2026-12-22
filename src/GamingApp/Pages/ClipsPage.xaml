@@ -29,7 +29,7 @@
                               Checked="Filter_Changed" Unchecked="Filter_Changed"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,0,0,0">
                     <Button Content="Ververs" Style="{StaticResource Btn}" Click="Refresh_Click"/>
-                    <Button Content="Map openen" Style="{StaticResource Btn}" Click="OpenFolder_Click" Margin="0"/>
+                    <Button Content="Clipvault" Style="{StaticResource Btn}" Click="OpenFolder_Click" Margin="0"/>
                 </StackPanel>
             </StackPanel>
         </Border>

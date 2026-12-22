@@ -148,6 +148,11 @@ public sealed class ClipService
                 while (File.Exists(dest)) dest = Path.Combine(dir, $"{baseName}_{n++}.mp4");
 
                 File.Move(rawOut, dest);
+
+                // App-vault: de platte MP4 wordt versleuteld en verwijderd.
+                // Afspelen/exporteren gebeurt met een tijdelijk previewbestand dat
+                // na gebruik wordt verwijderd.
+                dest = ClipVault.EncryptAndReplace(dest);
                 long size = new FileInfo(dest).Length;
 
                 var clip = new ClipInfo
@@ -272,8 +277,17 @@ public sealed class ClipService
         var ff = FFmpegLocator.Get();
         if (!ff.Available) return;
         string thumb = Path.Combine(AppPaths.ThumbDir, Guid.NewGuid().ToString("N") + ".jpg");
-        ProcessHelper.Run(ff.FfmpegPath,
-            $"-y -hide_banner -loglevel error -ss 1 -i \"{clip.FilePath}\" -frames:v 1 -vf scale=480:-2 \"{thumb}\"", 30000);
+        string preview = "";
+        try
+        {
+            preview = ClipVault.PreparePreview(clip.FilePath);
+            ProcessHelper.Run(ff.FfmpegPath,
+                $"-y -hide_banner -loglevel error -ss 1 -i \"{preview}\" -frames:v 1 -vf scale=480:-2 \"{thumb}\"", 30000);
+        }
+        finally
+        {
+            ClipVault.DeletePreview(preview);
+        }
         if (File.Exists(thumb))
         {
             clip.ThumbnailPath = thumb;

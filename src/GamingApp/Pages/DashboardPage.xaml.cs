@@ -598,7 +598,8 @@ public partial class DashboardPage : UserControl, IAppPage
         try
         {
             if (!File.Exists(c.FilePath)) return;
-            Process.Start(new ProcessStartInfo(c.FilePath) { UseShellExecute = true });
+            var player = new ClipPlaybackWindow(c);
+            player.Show();
         }
         catch (Exception ex) { App.Runtime?.Notify("Openen mislukt: " + ex.Message); }
     }
@@ -609,7 +610,7 @@ public partial class DashboardPage : UserControl, IAppPage
         {
             string dir = Path.GetDirectoryName(c.FilePath);
             if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
-            Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
+            App.Runtime?.Notify("Clip opgeslagen in de versleutelde app-vault.");
         }
         catch (Exception ex) { App.Runtime?.Notify("Map openen mislukt: " + ex.Message); }
     }
@@ -629,9 +630,7 @@ public partial class DashboardPage : UserControl, IAppPage
     {
         var rt = App.Runtime;
         if (rt == null) return;
-        string root = string.IsNullOrWhiteSpace(rt.Settings.ClipsRoot) ? AppPaths.DefaultClipsRoot() : rt.Settings.ClipsRoot;
-        Directory.CreateDirectory(root);
-        Process.Start(new ProcessStartInfo(root) { UseShellExecute = true });
+        App.Runtime?.Notify("De clipvault is alleen toegankelijk via REPLAYX.");
     }
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
