@@ -1,0 +1,98 @@
+<UserControl x:Class="GamingApp.Pages.RecorderPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Recorder" Style="{StaticResource H1}" Margin="0,0,0,14"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Rolling buffer"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Ellipse x:Name="StateDot" Width="12" Height="12" Fill="{StaticResource B.Danger}"
+                                     Opacity="0.3" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="StateText" Style="{StaticResource Text}" Text="Gestopt"
+                                       FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <TextBlock x:Name="EncoderText" Style="{StaticResource Muted}"/>
+                        <TextBlock x:Name="FfmpegText" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="BufferRangeText" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button x:Name="ToggleBtn" Content="Opname starten" Style="{StaticResource BtnPrimary}"
+                                    Click="Toggle_Click"/>
+                            <Button Content="Buffer legen" Style="{StaticResource Btn}" Click="Clear_Click" Margin="0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="Buffer instellingen"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Bewaar minuten" Style="{StaticResource Text}" Width="140"
+                                       VerticalAlignment="Center"/>
+                            <ComboBox x:Name="BufferMinutesCombo" Width="120" Style="{StaticResource Combo}"
+                                      SelectionChanged="Setting_Changed"/>
+                            <TextBox x:Name="BufferMinutesCustom" Width="80" Style="{StaticResource Box}"
+                                     Margin="8,0,0,0" Visibility="Collapsed" LostFocus="Setting_Changed"/>
+                            <TextBlock Text="min" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                                       Margin="6,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="FPS" Style="{StaticResource Text}" Width="140" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="FpsCombo" Width="120" Style="{StaticResource Combo}"
+                                      SelectionChanged="Setting_Changed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Bitrate (kbps)" Style="{StaticResource Text}" Width="140"
+                                       VerticalAlignment="Center"/>
+                            <ComboBox x:Name="BitrateCombo" Width="120" Style="{StaticResource Combo}"
+                                      SelectionChanged="Setting_Changed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Resolutie" Style="{StaticResource Text}" Width="140"
+                                       VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ResolutionCombo" Width="160" Style="{StaticResource Combo}"
+                                      SelectionChanged="Setting_Changed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Capture bron" Style="{StaticResource Text}" Width="140"
+                                       VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CaptureCombo" Width="120" Style="{StaticResource Combo}"
+                                      SelectionChanged="Setting_Changed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Encoder" Style="{StaticResource Text}" Width="140"
+                                       VerticalAlignment="Center"/>
+                            <ComboBox x:Name="EncoderCombo" Width="200" Style="{StaticResource Combo}"
+                                      SelectionChanged="Setting_Changed"/>
+                        </StackPanel>
+                        <CheckBox x:Name="MouseCheck" Content="Muis cursor opnemen" Foreground="{StaticResource B.Text}"
+                                  Margin="0,6,0,0" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                        <CheckBox x:Name="AutoRecordCheck" Content="Automatisch opnemen zodra een game start"
+                                  Foreground="{StaticResource B.Text}" Margin="0,6,0,0" Checked="Setting_Changed"
+                                  Unchecked="Setting_Changed"/>
+                        <TextBlock x:Name="SaveHint" Style="{StaticResource Muted}" Margin="0,10,0,0" Text=""/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Hoe werkt het"/>
+                    <TextBlock Style="{StaticResource Text}"
+                               Text="De recorder schrijft continu een rolling buffer weg in korte segmenten. Met de clip hotkey (standaard F8) of automatisch via game events wordt het ingestelde venster uit de buffer gepakt, gemuxed met de audio van de Recording-bus en opgeslagen in de clip map per game."/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                               Text="Video: gdigrab (scherm of game-venster) + hardware encoder indien beschikbaar (NVENC/QSV/AMF), anders libx264. Audio: gemixte Recording-bus van de audio engine als rolling WAV buffer."/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

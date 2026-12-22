@@ -1,0 +1,162 @@
+<Window x:Class="GamingApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="REPLAYX" Width="1440" Height="900"
+        MinWidth="1180" MinHeight="720"
+        Background="{StaticResource B.Bg}"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="{StaticResource F.Font}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0" Background="{StaticResource B.Panel}"
+                BorderBrush="{StaticResource B.Line}" BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Margin="0,18,0,14">
+                    <StackPanel Orientation="Horizontal" Margin="18,0,0,4">
+                        <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource B.Panel2}"
+                                BorderBrush="{StaticResource B.Accent}" BorderThickness="1" ClipToBounds="True">
+                            <Image Source="Assets/replayx.ico" Width="36" Height="36" Stretch="UniformToFill"
+                                   ToolTip="REPLAYX"/>
+                        </Border>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="REPLAYX" FontWeight="Bold" FontSize="17"
+                                       Foreground="{StaticResource B.Text}"/>
+                            <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" Text="v1.0.0"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="SidebarGameText" Style="{StaticResource Muted}" Margin="20,10,20,0"
+                               Text="Geen game gedetecteerd"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
+                    <RadioButton x:Name="NavUpdates" Style="{StaticResource NavBtn}" GroupName="nav"
+                                 Checked="Nav_Checked" Tag="updates" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x21BB;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Updates"/>
+                            <Border x:Name="UpdateDot" Width="8" Height="8" CornerRadius="4"
+                                    Background="{StaticResource B.Danger}" Margin="8,0,0,0"
+                                    VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <StackPanel>
+                    <RadioButton x:Name="NavDashboard" Style="{StaticResource NavBtn}" GroupName="nav"
+                                 IsChecked="True" Checked="Nav_Checked" Tag="dashboard" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x25C8;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Dashboard"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <TextBlock Text="LIBRARY" Style="{StaticResource Muted}" FontSize="10" FontWeight="Bold" Margin="21,14,0,4"/>
+                    <RadioButton x:Name="NavClips" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="clips" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x25B6;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Clips"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavEditor" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="editor" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x270E;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Editor"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <TextBlock Text="CAPTURE" Style="{StaticResource Muted}" FontSize="10" FontWeight="Bold" Margin="21,14,0,4"/>
+                    <RadioButton x:Name="NavRecorder" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="recorder" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x25CF;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Recorder"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <TextBlock Text="AUDIO &amp; GAMES" Style="{StaticResource Muted}" FontSize="10" FontWeight="Bold" Margin="21,14,0,4"/>
+                    <RadioButton x:Name="NavMixer" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="mixer" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x266A;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Audio Mixer"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavGames" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="games" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x25C9;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Games"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavEvents" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="events" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x2726;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Game Events"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <TextBlock Text="APP" Style="{StaticResource Muted}" FontSize="10" FontWeight="Bold" Margin="21,14,0,4"/>
+                    <RadioButton x:Name="NavHotkeys" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="hotkeys" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x2328;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Hotkeys"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavBtn}" GroupName="nav" Checked="Nav_Checked" Tag="settings" Cursor="Hand">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x2699;" Width="24" Foreground="{StaticResource B.Muted}"/>
+                            <TextBlock Text="Settings"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Content -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <ContentControl x:Name="PageHost" Margin="18,14,18,10" Focusable="False"/>
+
+            <!-- Status bar -->
+            <Border Grid.Row="1" Background="{StaticResource B.Panel}"
+                    BorderBrush="{StaticResource B.Line}" BorderThickness="0,1,0,0"
+                    Padding="16,9">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,22,0">
+                        <Ellipse x:Name="RecDot" Width="9" Height="9" Fill="{StaticResource B.Danger}"
+                                 Margin="0,0,7,0" VerticalAlignment="Center" Opacity="0.3"/>
+                        <TextBlock x:Name="RecText" Style="{StaticResource Text}" Text="Recording: OFF" FontSize="12"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,22,0">
+                        <TextBlock Style="{StaticResource Muted}" Text="Buffer: " FontSize="12"/>
+                        <TextBlock x:Name="BufferText" Style="{StaticResource Text}" Text="00:00" FontSize="12"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,22,0">
+                        <TextBlock Style="{StaticResource Muted}" Text="Mic monitor: " FontSize="12"/>
+                        <TextBlock x:Name="MicText" Style="{StaticResource Text}" Text="UIT" FontSize="12"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Muted}" Text="Speelt nu: " FontSize="12"/>
+                        <TextBlock x:Name="GameText" Style="{StaticResource Text}" Text="-" FontSize="12"/>
+                    </StackPanel>
+                    <TextBlock x:Name="NotifyText" Grid.Column="4" Style="{StaticResource Muted}"
+                               FontSize="12" VerticalAlignment="Center" Margin="18,0,10,0"
+                               TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="UpdateButton" Grid.Column="5" Content="Update nu"
+                            Style="{StaticResource BtnPrimary}" Padding="12,5" Margin="0"
+                            Visibility="Collapsed" Click="Update_Click"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

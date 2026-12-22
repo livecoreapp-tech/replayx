@@ -1,0 +1,117 @@
+<UserControl x:Class="GamingApp.Pages.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- REPLAYX home hero -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,16" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="CLIP NU" Style="{StaticResource BtnPrimary}" Padding="18,10" Click="Clip_Click"/>
+                <Button Content="RECORDER" Style="{StaticResource Btn}" Padding="16,10" Click="RecToggle_Click" Margin="0"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="REPLAYX  /  HOME" Style="{StaticResource Muted}" FontSize="10" FontWeight="Bold"/>
+                <TextBlock Text="Jouw game. Jouw highlights." Style="{StaticResource H1}" FontSize="27" Margin="0,3,0,2"/>
+                <TextBlock x:Name="WelcomeSub" Style="{StaticResource Muted}" Text="REPLAYX staat klaar. Start een game om automatisch te capturen."/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- live status cards -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,16">
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Muted}" Text="Speelt nu"/>
+                    <TextBlock x:Name="GameValue" Style="{StaticResource H1}" Text="-" FontSize="22"
+                               Foreground="{StaticResource B.Accent2}" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="GameSub" Style="{StaticResource Muted}" Text="Geen game gedetecteerd"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Muted}" Text="Recording"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Ellipse x:Name="RecIndicator" Width="14" Height="14" Fill="{StaticResource B.Danger}"
+                                 VerticalAlignment="Center" Opacity="0.3"/>
+                        <TextBlock x:Name="RecValue" Text="OFF" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{StaticResource B.Text}" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="RecSub" Style="{StaticResource Muted}" Text="Start opname om clips te maken"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Muted}" Text="Rolling Buffer"/>
+                    <TextBlock x:Name="BufferValue" Text="00:00" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource B.Text}" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="BufferSub" Style="{StaticResource Muted}" Text="0 min bewaard"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Muted}" Text="Clip hotkey"/>
+                    <TextBlock x:Name="HotkeyValue" Text="Ctrl+Shift+S" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{StaticResource B.Warn}" Margin="0,4,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Button Content="Clip maken" Style="{StaticResource BtnPrimary}" Click="Clip_Click"/>
+                        <Button Content="Map" Style="{StaticResource Btn}" Click="OpenFolder_Click" Margin="0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- lower -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="3*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Audio kanalen"/>
+                    <StackPanel DockPanel.Dock="Top">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="54"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="26"/>
+                                <RowDefinition Height="26"/>
+                                <RowDefinition Height="26"/>
+                                <RowDefinition Height="26"/>
+                                <RowDefinition Height="26"/>
+                            </Grid.RowDefinitions>
+                            <Grid x:Name="InputRows" Grid.Row="0" Grid.ColumnSpan="3"/>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="Opname start/stop" Style="{StaticResource Btn}" Click="RecToggle_Click"/>
+                        <Button Content="Audio Mixer" Style="{StaticResource Btn}" Click="OpenMixer_Click" Margin="0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0">
+                        <TextBlock Style="{StaticResource Muted}" Text="Activiteit"/>
+                        <StackPanel x:Name="EventList" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Recente clips"/>
+                    <Button DockPanel.Dock="Bottom" Content="Alle clips bekijken" Style="{StaticResource Btn}"
+                            HorizontalAlignment="Left" Margin="0,12,0,0" Click="AllClips_Click"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="RecentClips"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

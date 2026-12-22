@@ -1,0 +1,88 @@
+<UserControl x:Class="GamingApp.Pages.AudioMixerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,12">
+                <TextBlock DockPanel.Dock="Left" Text="Audio Mixer" Style="{StaticResource H1}"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="EngineStatusText" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                               Margin="0,0,14,0" Text=""/>
+                    <Button Content="Routing wissen" Style="{StaticResource Btn}" Click="Reset_Click"/>
+                    <Button Content="Alles opslaan" Style="{StaticResource BtnPrimary}"
+                            Click="Save_Click" Margin="0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- routing matrix -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource H2}" Margin="0"
+                                   Text="Routering: welk invoerkanaal gaat naar welke uitvoer"/>
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Text="Klik op een vakje om het kanaal te verbinden (● = aan)"/>
+                    </DockPanel>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="MatrixHost"/>
+                    </ScrollViewer>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                               Text="Solo laat alleen dit kanaal horen. Microfoon-monitoring staat standaard uit; zet dit alleen aan als je jezelf bewust via een uitvoer wilt terughoren."/>
+                </StackPanel>
+            </Border>
+
+            <!-- share as device -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource H2}" Margin="0"
+                                   Text="REPLAYX als apparaat delen"/>
+                        <CheckBox x:Name="ShareCheck" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                  Content="Delen aan" Foreground="{StaticResource B.Text}"
+                                  VerticalAlignment="Center" Checked="Share_Changed" Unchecked="Share_Changed"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Apparaat" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+                        <ComboBox x:Name="ShareDeviceCombo" Width="380" Style="{StaticResource Combo}"
+                                  SelectionChanged="ShareDevice_Changed"/>
+                    </StackPanel>
+                    <TextBlock x:Name="ShareStatus" Style="{StaticResource Muted}" Margin="0,6,0,0"
+                               Text="Delen uit"/>
+                    <TextBlock x:Name="ShareHint" Style="{StaticResource Muted}" Margin="0,6,0,0"
+                               Visibility="Collapsed"
+                               Text="Geen virtueel apparaat gevonden. Installeer VB-CABLE (vb-audio.com) en kies daarna 'CABLE Output' als microfoon in andere apps."/>
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Zo gebruik je het: kies in je game/Discord/OBS de microfoon 'CABLE Output (VB-Audio Virtual Cable)'. In Windows zie je REPLAYX onder Systeem > Geluid > App-grootte mengtafel (REPLAYX streamt dan naar CABLE Input)."/>
+                </StackPanel>
+            </Border>
+
+            <!-- inputs -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Left" x:Name="InputHeader" Style="{StaticResource H2}" Margin="0"
+                                   Text="Invoer"/>
+                        <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="+ Invoer toevoegen"
+                                Style="{StaticResource BtnSuccess}" Click="AddInput_Click"/>
+                    </DockPanel>
+                    <UniformGrid x:Name="InputHost" Columns="4"/>
+                </StackPanel>
+            </Border>
+
+            <!-- outputs -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Left" x:Name="OutputHeader" Style="{StaticResource H2}" Margin="0"
+                                   Text="Uitvoer"/>
+                        <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="+ Uitvoer toevoegen"
+                                Style="{StaticResource BtnSuccess}" Click="AddOutput_Click"/>
+                    </DockPanel>
+                    <UniformGrid x:Name="OutputHost" Columns="4"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

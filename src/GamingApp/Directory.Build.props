@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup Condition="'$(GA_STAMP)' != ''">
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\..\build\cache\i_$(GA_STAMP)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)..\..\build\cache\o_$(GA_STAMP)\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GA_STAMP)' == ''">
+    <BaseIntermediateOutputPath>objpub\</BaseIntermediateOutputPath>
+    <BaseOutputPath>binpub\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

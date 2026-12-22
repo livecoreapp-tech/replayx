@@ -1,0 +1,30 @@
+<Window x:Class="GamingApp.Pages.ClipsReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="REPLAYX - Clips van deze sessie"
+        Width="620" Height="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource B.Bg}"
+        ResizeMode="CanResizeWithGrip">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Spel gesloten!" Style="{StaticResource H1}" FontSize="22"/>
+            <TextBlock x:Name="SubtitleText" Style="{StaticResource Muted}" Margin="0,4,0,0"
+                       Text="Deze clips zijn in deze sessie gemaakt. Bewaar je ze of gooi je ze weg?"/>
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <TextBlock x:Name="CountText" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                       DockPanel.Dock="Left" Text=""/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Alles wegooien" Style="{StaticResource BtnDanger}" Click="DiscardAll_Click"/>
+                <Button Content="Alles behouden" Style="{StaticResource BtnSuccess}" Click="KeepAll_Click"
+                        Margin="0"/>
+            </StackPanel>
+        </DockPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="RowsHost"/>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

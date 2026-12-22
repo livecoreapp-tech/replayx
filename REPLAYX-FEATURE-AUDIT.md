@@ -1,0 +1,41 @@
+# REPLAYX — dekking van de aangeleverde screens
+
+Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.10. Een schone compile slaagt, maar deze versie is nog niet door Bitdefender beoordeeld of op de pc geïnstalleerd/getest.
+
+## Aanwezig in de huidige GamingApp-basis
+
+- **Dashboard / clips / editor:** bestaande pagina's voor dashboard, clipbibliotheek, clip-review en video-editor. Editor ondersteunt tijdlijn, tekst en beeld-overlay-elementen op een canvas en export. De bibliotheek heeft zoeken, game/event/datum/type/favorietfilters, thumbnails, afspelen, favoriet, verwijderen, hernoemen, export en openen in Verkenner; clipkaarten tonen bron, resolutie en bestandsgrootte.
+- **Opname / kwaliteit:** rolling videobuffer, handmatige clips, event-gedreven auto-clips, gamevensterdetectie, instellingen voor bitrate, resolutie, FPS en capturebron. Handmatige clipduur is instelbaar (15/30/45/60/90/120/custom) en de sneltoets migreert van F8 naar Ctrl+Shift+S; globale-hotkeyconflicten worden gemeld.
+- **GPU-encoder:** FFmpeg wordt op de pc gedetecteerd; huidige selectie herkent H.264 NVENC/QSV/AMF en valt terug op x264. Nieuwe standaard is 1920x1080 en 60 FPS.
+- **Games / events:** lokale gamelijst met exe-detectie, aanpasbare game-events en clipvensters; er zijn regels op basis van logs, audio en OCR.
+- **Audio:** bestaande mixer, capture-bus en aparte opname van audio voor clips. Microfoon-monitoring wordt door een eenmalige database-migratie uitgeschakeld; de opnamebron blijft beschikbaar.
+- **Lokale opslag:** SQLite-database en clipbestanden op de pc; bestaande `%APPDATA%\GamingApp`-database wordt bij de eerste REPLAYX-start meegenomen naar `%APPDATA%\REPLAYX`.
+- **Branding:** REPLAYX-naam en aangeleverde `REPLAYX.ico` zijn gekoppeld aan het EXE-bestand en de hoofdvensterbranding.
+
+## Gedeeltelijk aanwezig
+
+- **Gameprofielen:** games en exe-namen zijn lokaal instelbaar en events zijn per game configureerbaar. Er is nog geen volledig apart opname-/overlay-profiel per game.
+- **Updates:** de client leest nu automatisch de nieuwste GitHub-release van `livecoreapp-tech/replayx` uit (HTTPS + SHA-256 verplicht, hash wordt uit de release-tekst gelezen, download via GitHub asset-URL). Er is een release-workflow (`.github/workflows/release.yml`) en een lokaal script (`scripts/create-release.ps1`) die zip + hash + release automatisch aanmaken. Nog open: repo moet publiek worden (anders faalt de API-aanvraag zonder token), de eerste release `v1.0.10` moet nog gepubliceerd worden en de EXE is nog niet ondertekend.
+- **Automatische opname:** start nu pas wanneer game-detectie een game vindt. Audio-/videobuffering stopt bij het einde van de gamesessie. Dit is compile-getest, niet runtime-getest in de huidige versie.
+- **Audio monitor:** monitoring staat standaard uit en wordt gemigreerd uit bestaande database-instellingen. Windows' eigen optie “Luisteren naar dit apparaat” valt buiten deze instelling.
+- **UI-stijl:** eigen REPLAYX rood/zwart thema, gegroepeerde navigatie en vernieuwd dashboard. Dit is niet een pixel-perfecte kopie van Medal; er is nog geen runtime-visuele acceptatietest uitgevoerd.
+- **FPS-HUD:** PresentMon-meetcode en een click-through HUD zijn geïntegreerd. De HUD is alleen zichtbaar bij verse FPS-data terwijl het gedetecteerde spel het voorgrondvenster is; bij alt-tab wordt de meting gestopt. Clip-/opnamemeldingen kunnen in dezelfde game-HUD verschijnen. Runtime-validatie in een game ontbreekt nog.
+
+## Nog niet compleet / gekoppeld
+
+- **Volledige opnames:** de huidige recorder is een rolling buffer voor clips; er is nog geen aparte sessie-opname naar een permanent bestand met pauzeren/hervatten, veilige ruimtebewaking en finale mux.
+- **FPS-HUD resterend:** per-game stijl/positie, FPS-geschiedenisgrafiek en maximale-FPS-sessiemelding zijn nog niet aangesloten. PresentMon kan ETW/admin-rechten vereisen; live runtime-validatie ontbreekt. De oude afzonderlijke `FpsOverlay`-map mist nog steeds zijn `.csproj`.
+- **Live scene/compositie-editor:** geen live game-preview met browserbron, webcambron, gamepad/keyboard-statusbron, automatische invoerwissel of schaal-/crop-preview zoals in de referenties.
+- **Cloud:** geen werkende cloudopslag, uploadservice, quota of premium-gating. De aparte PostgreSQL-database op `192.168.1.42` is nog niet gekoppeld aan deze client.
+- **Accounts:** geen aanmeld-/registratieflow, wachtwoordhashing, sessiebeheer of account-herstel.
+- **Discord:** geen werkende botbackend, server-/kanaalkeuze, auto-upload of handmatige “Send to Discord”-actie. De eerder gedeelde botcredentials moeten worden geroteerd; ze staan niet in deze clientbuild.
+- **Abonnementen/betalingen:** geen betaalintegratie, abonnementsvalidatie of watermarkbeleid. Een bankoverschrijving zonder betaalprovider kan niet veilig automatisch worden bevestigd; hiervoor is een PSP/bank-API nodig.
+- **Talen:** er is een taalveld in de data, maar geen volledige vertaalcatalogus of taalkeuzescherm voor alle aangevraagde talen.
+- **Windows-start/achtergrond:** geen afgeronde, ondertekende installer die startup veilig instelt. De eerdere shellmatige startup-aanpassing is teruggedraaid/afwezig; niet opnieuw activeren voordat de distributie is goedgekeurd.
+- **Verkoopdistributie:** huidige preview is niet Authenticode-ondertekend en is niet Bitdefender-goedgekeurd. Er is nog geen MSI/installer, support-/privacy/terms-pakket of openbare update-URL.
+
+## Huidige artifact
+
+`D:\Documenten\Default Project\build\REPLAYX-Preview-1.0.10\REPLAYX.exe`
+
+Self-contained mapbuild met FFmpeg naast de EXE. Compile: 0 warnings, 0 errors. Niet gestart of geïnstalleerd vanuit deze sessie; live recorder/FPS/clipgedrag is nog niet runtime-getest.

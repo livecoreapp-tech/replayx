@@ -1,0 +1,73 @@
+# REPLAYX automatische release
+#
+# Wat dit doet:
+#   1. Je duwt een tag (bijv. `git tag v1.0.11 && git push origin v1.0.11`)
+#   2. GitHub bouwt de app op een Windows-runner
+#   3. ffmpeg wordt opgehaald (staat NIET in de repo, >100 MB per bestand)
+#   4. Alles wordt een zip: REPLAYX-<versie>.zip
+#   5. De SHA-256 wordt berekend en in de release-tekst gezet
+#   6. Er komt automatisch een GitHub Release met de zip als asset
+#
+# De app (UpdateService.cs) leest precies deze release uit.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Download ffmpeg
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip'
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg-src.zip
+          Expand-Archive ffmpeg-src.zip -DestinationPath ffmpeg-tmp -Force
+          New-Item -ItemType Directory -Force -Path src\GamingApp\ffmpeg2 | Out-Null
+          $bin = (Get-ChildItem ffmpeg-tmp -Directory | Select-Object -First 1).FullName
+          Copy-Item (Join-Path $bin 'bin\ffmpeg.exe')   src\GamingApp\ffmpeg2\ -Force
+          Copy-Item (Join-Path $bin 'bin\ffprobe.exe') src\GamingApp\ffmpeg2\ -Force
+          Get-ChildItem src\GamingApp\ffmpeg2 | Select-Object Name, Length
+
+      - name: Build en publiceer
+        run: dotnet publish src\GamingApp\GamingApp.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
+
+      - name: Zip maken en hash berekenen
+        id: pkg
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $zip = "REPLAYX-$version.zip"
+          Compress-Archive -Path publish\* -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
+          $size = (Get-Item $zip).Length
+          "hash=$hash"   >> $env:GITHUB_OUTPUT
+          "zip=$zip"     >> $env:GITHUB_OUTPUT
+          "size=$size"   >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "SHA256: $hash"
+          Write-Host "Size:   $size bytes"
+
+      - name: Maak GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: REPLAYX ${{ steps.pkg.outputs.version }}
+          body: |
+            SHA256: ${{ steps.pkg.outputs.hash }}
+          files: ${{ steps.pkg.outputs.zip }}

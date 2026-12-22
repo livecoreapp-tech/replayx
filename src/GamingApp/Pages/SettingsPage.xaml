@@ -1,0 +1,109 @@
+<UserControl x:Class="GamingApp.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,12">
+                <TextBlock DockPanel.Dock="Left" Text="Instellingen" Style="{StaticResource H1}"/>
+                <Button DockPanel.Dock="Right" Content="Opslaan" Style="{StaticResource BtnPrimary}"
+                        HorizontalAlignment="Right" Click="Save_Click"/>
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="FPS-overlay in game"/>
+                    <CheckBox x:Name="FpsOverlayCheck" Content="Toon FPS alleen boven het actieve, gedetecteerde gamevenster"
+                              Foreground="{StaticResource B.Text}"/>
+                    <TextBlock x:Name="FpsOverlayStatus" Style="{StaticResource Muted}" Margin="0,6,0,0"
+                               Text="De HUD verbergt zichzelf automatisch buiten de game. Er wordt geen FPS-simulatie getoond."/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Server (Mini-PC)"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,6">
+                        <TextBlock Text="Server URL" Style="{StaticResource Text}" Width="170"
+                                   VerticalAlignment="Center"/>
+                        <TextBox x:Name="ServerUrlBox" Width="320" Style="{StaticResource Box}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="Token" Style="{StaticResource Text}" Width="170"
+                                   VerticalAlignment="Center"/>
+                        <TextBox x:Name="TokenBox" Width="320" Style="{StaticResource Box}"/>
+                    </StackPanel>
+                    <CheckBox x:Name="AutoUpdateCheck" Content="Automatisch controleren op updates"
+                              Foreground="{StaticResource B.Text}" Margin="170,4,0,0"/>
+                    <CheckBox x:Name="SyncCheck" Content="Instellingen en statistieken syncen naar server"
+                              Foreground="{StaticResource B.Text}" Margin="170,4,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="170,10,0,0">
+                        <Button Content="Verbinding testen" Style="{StaticResource Btn}" Click="Test_Click"/>
+                        <TextBlock x:Name="TestResult" Style="{StaticResource Muted}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Clips en opslag"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,6">
+                        <TextBlock Text="Clips map" Style="{StaticResource Text}" Width="170"
+                                   VerticalAlignment="Center"/>
+                        <TextBox x:Name="ClipsRootBox" Width="420" Style="{StaticResource Box}"/>
+                        <Button Content="Bladeren..." Style="{StaticResource Btn}" Click="Browse_Click"
+                                Margin="8,0,0,0"/>
+                        <Button Content="Openen" Style="{StaticResource Btn}" Click="OpenClips_Click" Margin="0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="Buffer minuten" Style="{StaticResource Text}" Width="170"
+                                   VerticalAlignment="Center"/>
+                        <TextBox x:Name="BufferBox" Width="70" Style="{StaticResource Box}"/>
+                        <TextBlock Text="FPS" Style="{StaticResource Text}" Width="70"
+                                   VerticalAlignment="Center" Margin="14,0,0,0"/>
+                        <TextBox x:Name="FpsBox" Width="70" Style="{StaticResource Box}"/>
+                        <TextBlock Text="Bitrate (kbps)" Style="{StaticResource Text}" Width="110"
+                                   VerticalAlignment="Center" Margin="14,0,0,0"/>
+                        <TextBox x:Name="BitrateBox" Width="90" Style="{StaticResource Box}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="Handmatige clipduur" Style="{StaticResource Text}" Width="170"
+                                   VerticalAlignment="Center"/>
+                        <ComboBox x:Name="ClipDurationCombo" Width="140" Style="{StaticResource Combo}"
+                                  SelectionChanged="ClipDuration_Changed"/>
+                        <TextBox x:Name="ClipDurationCustom" Width="80" Style="{StaticResource Box}"
+                                 Margin="8,0,0,0" Visibility="Collapsed"/>
+                        <TextBlock Text="seconden" Style="{StaticResource Muted}" Margin="8,0,0,0"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <CheckBox x:Name="AutoRecordCheck" Content="Automatisch opnemen zodra een game start"
+                              Foreground="{StaticResource B.Text}" Margin="170,4,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+                        <TextBlock Text="Clips opruimen na" Style="{StaticResource Text}" Width="170"
+                                   VerticalAlignment="Center"/>
+                        <TextBox x:Name="RetentionAmountBox" Width="70" Style="{StaticResource Box}"/>
+                        <ComboBox x:Name="RetentionUnitCombo" Width="130" Style="{StaticResource Combo}"
+                                  Margin="10,0,0,0"/>
+                        <TextBlock Text="0 = nooit. Favorieten blijven altijd staan."
+                                   Style="{StaticResource Muted}" Margin="12,0,0,0"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Systeem"/>
+                    <TextBlock x:Name="PathsText" Style="{StaticResource Muted}" Text=""/>
+                    <TextBlock x:Name="DbText" Style="{StaticResource Muted}" Text="" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="FfmpegText" Style="{StaticResource Muted}" Text="" Margin="0,2,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Logmap" Style="{StaticResource Btn}" Click="OpenLogs_Click"/>
+                        <Button Content="Buffermap" Style="{StaticResource Btn}" Click="OpenBuffer_Click"
+                                Margin="0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

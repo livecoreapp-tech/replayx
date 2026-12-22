@@ -1,0 +1,15 @@
+[Unit]
+Description=GamingApp update server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/wolfert/gamingapp-server
+ExecStart=/usr/bin/python3 /home/wolfert/gamingapp-server/server.py
+Restart=always
+RestartSec=3
+Environment=GAMINGAPP_PORT=8090
+
+[Install]
+WantedBy=default.target
