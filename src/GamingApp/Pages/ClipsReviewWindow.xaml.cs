@@ -16,17 +16,91 @@ public partial class ClipsReviewWindow : Window
     private int _kept;
     private int _discarded;
 
-    public ClipsReviewWindow(List<ClipInfo> clips, string gameName, Action<ClipInfo> onDelete)
+    private MatchSummary _summary;
+
+    public ClipsReviewWindow(List<ClipInfo> clips, string gameName, Action<ClipInfo> onDelete,
+        MatchSummary summary = null)
     {
         InitializeComponent();
         _onDelete = onDelete;
-        foreach (var c in clips) _pending.Add(c);
-        SubtitleText.Text = $"Je speelde {(string.IsNullOrEmpty(gameName) ? "een spel" : gameName)}. " +
-                            "Bewaar de goede clips of gooi alles weg.";
+        _summary = summary ?? new MatchSummary { GameName = gameName, ClipCount = clips?.Count ?? 0 };
+        foreach (var c in clips ?? new List<ClipInfo>()) _pending.Add(c);
+
+        GameTitleText.Text = string.IsNullOrWhiteSpace(_summary.GameName)
+            ? "MATCH AFGELOPEN"
+            : _summary.GameName.ToUpperInvariant();
+        ResultBadgeText.Text = _summary.Result.ToUpperInvariant();
+        ResultTitleText.Text = _summary.Result.Contains("WIN", StringComparison.OrdinalIgnoreCase)
+            ? "Gevecht gewonnen"
+            : "Gevecht voltooid";
+        ResultDetailText.Text = _summary.ResultDetail;
+        TotalClipsText.Text = _summary.ClipCount.ToString();
+
+        BuildStats();
         foreach (var c in _pending) RowsHost.Children.Add(BuildRow(c));
         UpdateCount();
     }
 
+    private void BuildStats()
+    {
+        StatsHost.Children.Clear();
+        if (_summary.Stats.Count == 0)
+        {
+            AddStat("TIJD", FormatDuration(_summary.EndUtc - _summary.StartUtc));
+            AddStat("CLIPS", _summary.ClipCount.ToString());
+            AddStat("RESULTAAT", "—");
+            AddStat("GAME", _summary.GameName.Length > 12 ? _summary.GameName[..12] : _summary.GameName);
+            return;
+        }
+
+        foreach (var stat in _summary.Stats) AddStat(stat.Label, stat.Value.ToString());
+        if (_summary.Stats.Count < 4)
+        {
+            AddStat("TIJD", FormatDuration(_summary.EndUtc - _summary.StartUtc));
+            AddStat("CLIPS", _summary.ClipCount.ToString());
+        }
+        while (StatsHost.Children.Count < 4)
+            AddStat("—", "0");
+    }
+
+    private void AddStat(string label, string value)
+    {
+        var card = new Border
+        {
+            Background = (Brush)FindResource("B.Panel2"),
+            BorderBrush = (Brush)FindResource("B.Line"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10, 8, 10, 8),
+            Margin = new Thickness(0, 0, 8, 8)
+        };
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock
+        {
+            Text = label,
+            Style = (Style)FindResource("Muted"),
+            FontSize = 9,
+            FontWeight = FontWeights.Bold
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = value,
+            Style = (Style)FindResource("Text"),
+            FontSize = 22,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 4, 0, 0)
+        });
+        card.Child = stack;
+        StatsHost.Children.Add(card);
+    }
+
+    private static string FormatDuration(TimeSpan span)
+        => span.TotalHours >= 1
+            ? $"{(int)span.TotalHours:00}:{span.Minutes:00}:{span.Seconds:00}"
+            : $"{span.Minutes:00}:{span.Seconds:00}";
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
     private UIElement BuildRow(ClipInfo clip)
     {
         var row = new Border
@@ -132,7 +206,7 @@ public partial class ClipsReviewWindow : Window
     {
         if (_pending.Count == 0)
         {
-            SubtitleText.Text = _discarded > 0 && _kept == 0
+            ResultDetailText.Text = _discarded > 0 && _kept == 0
                 ? "Alle clips van deze sessie zijn weggegooid."
                 : "Klaar! Je clips staan in je clip-lijst.";
             Dispatcher.BeginInvoke(new Action(() => Close()), System.Windows.Threading.DispatcherPriority.Background);

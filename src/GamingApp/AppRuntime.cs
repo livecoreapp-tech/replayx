@@ -176,7 +176,7 @@ public sealed class AppRuntime : IRecorderEnvironment
 
         StateChanged?.Invoke();
         if (finished != null && finished.Count > 0)
-            ShowReview(finished);
+            ShowReview(finished, finished[0].GameName);
     }
 
     private void TickFpsOverlay()
@@ -279,12 +279,13 @@ public sealed class AppRuntime : IRecorderEnvironment
         catch { return new List<ClipInfo>(); }
     }
 
-    private void ShowReview(List<ClipInfo> clips)
+    private void ShowReview(List<ClipInfo> clips, string gameName)
     {
         try
         {
             var app = System.Windows.Application.Current;
             if (app == null) return;
+            var summary = BuildMatchSummary(clips, gameName);
             app.Dispatcher.Invoke(() =>
             {
                 try
@@ -294,20 +295,86 @@ public sealed class AppRuntime : IRecorderEnvironment
                         try { _reviewWnd.Close(); } catch { }
                         _reviewWnd = null;
                     }
-                    var gameName = clips.Count > 0 ? clips[0].GameName : "";
                     _reviewWnd = new Pages.ClipsReviewWindow(clips, gameName, c =>
                     {
                         Clips.DeleteClip(c);
                         StateChanged?.Invoke();
-                    });
+                    }, summary);
                     _reviewWnd.Closed += (_, _) => _reviewWnd = null;
                     _reviewWnd.Show();
                     _reviewWnd.Activate();
                 }
-                catch (Exception ex) { App.Log("APP", "review popup: " + ex.Message); }
+                catch (Exception ex) { App.Log("APP", "review popup: " + ex.ToString()); }
             });
         }
         catch { }
+    }
+
+    private MatchSummary BuildMatchSummary(List<ClipInfo> clips, string gameName)
+    {
+        var recent = Events?.RecentEvents ?? new List<GameEventSignal>();
+        var end = clips.Count > 0 ? clips.Max(c => c.CreatedUtc) : DateTime.UtcNow;
+        var start = clips.Count > 0 ? clips.Min(c => c.CreatedUtc) : _sessionStartUtc;
+        if (start == default) start = end.AddMinutes(-15);
+
+        var summary = new MatchSummary
+        {
+            GameName = gameName,
+            StartUtc = start,
+            EndUtc = end,
+            ClipCount = clips.Count
+        };
+
+        var sessionEvents = recent.Where(e => e.TimestampUtc >= start.AddSeconds(-3)
+                                           && e.TimestampUtc <= end.AddSeconds(3)).ToList();
+        bool victory = sessionEvents.Any(e => e.EventKey is "victory" or "win" or "win_match" or "match_win");
+        summary.Result = victory ? "WIN / GEVICTORIEERD" : "MATCH AFGELOPEN";
+        summary.ResultDetail = victory
+            ? "Uitkomst gedetecteerd via een actieve game-eventregel"
+            : "Geen win/loss-uitkomst gedetecteerd";
+
+        // Tel alleen echte event-activiteit uit detectoren; geen scores worden verzonnen.
+        var keys = sessionEvents
+            .Where(e => !string.IsNullOrWhiteSpace(e.EventKey))
+            .GroupBy(e => e.EventKey, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new { Key = g.Key, Count = g.Count() })
+            .ToList();
+
+        string gn = gameName.ToLowerInvariant();
+        if (gn.Contains("rocket"))
+        {
+            AddMatchStat(summary, keys, "goal", "GOALS");
+            AddMatchStat(summary, keys, "assist", "ASSISTS");
+            AddMatchStat(summary, keys, "save", "REDDEEN");
+            AddMatchStat(summary, keys, "demo", "DEMOLITIONS");
+        }
+        else if (gn.Contains("fortnite") || gn.Contains("warzone") || gn.Contains("battle royale"))
+        {
+            AddMatchStat(summary, keys, "kill", "ELIMINATIONS");
+            AddMatchStat(summary, keys, "death", "FALLEN");
+            AddMatchStat(summary, keys, "knock", "KNOCKS");
+            AddMatchStat(summary, keys, "victory", "VICTORIES");
+        }
+        else
+        {
+            foreach (var k in keys.Take(6))
+                AddMatchStat(summary, k.Key, k.Key.Replace('_', ' ').ToUpperInvariant(), k.Count);
+        }
+
+        return summary;
+    }
+
+    private static void AddMatchStat(MatchSummary summary, IEnumerable<dynamic> keys, string key, string label)
+    {
+        int value = 0;
+        foreach (dynamic k in keys)
+            if (string.Equals((string)k.Key, key, StringComparison.OrdinalIgnoreCase)) { value = (int)k.Count; break; }
+        summary.Stats.Add(new MatchStat { Key = key, Label = label, Value = value });
+    }
+
+    private static void AddMatchStat(MatchSummary summary, string key, string label, int value)
+    {
+        summary.Stats.Add(new MatchStat { Key = key, Label = label, Value = value });
     }
 
     // -------------------------------------------------------------- retention
