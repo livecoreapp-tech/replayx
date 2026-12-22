@@ -560,9 +560,10 @@ public partial class AudioMixerPage : UserControl, IAppPage
 
         var toggle = new ToggleButton
         {
-            Content = "Ik wil mezelf in mijn uitvoer horen",
+            Content = "Alleen tijdelijke microfoontest",
             Style = (Style)FindResource("Chip"),
-            IsChecked = state.MonitorVolume > 0,
+            IsChecked = false,
+            IsEnabled = false,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(0, 4, 0, 4),
             Margin = new Thickness(0),
@@ -574,7 +575,7 @@ public partial class AudioMixerPage : UserControl, IAppPage
         {
             panel.Children.Add(new TextBlock
             {
-                Text = "Uit = je hoort jezelf niet terug. De microfoon kan wel in gameclips worden opgenomen.",
+                Text = "Uit = je hoort jezelf nooit automatisch terug. Gebruik alleen de testknop om tijdelijk te luisteren.",
                 Style = (Style)FindResource("Muted"),
                 FontSize = 10,
                 Margin = new Thickness(0, 5, 0, 0)
@@ -643,17 +644,16 @@ public partial class AudioMixerPage : UserControl, IAppPage
         void Apply()
         {
             if (_building) return;
-            double vol = toggle.IsChecked == true ? Math.Max(slider.Value, 0.01) : 0;
-            string key = outCombo.SelectedItem is ComboItem ci ? (string)ci.Value : "";
-            if (vol > 0 && key.Length == 0 && Engine.State.Outputs.Count > 0)
+            // Persistente self-monitoring is uitschakeld. Alleen de testknop start
+            // tijdelijk monitoren voor 8 seconden.
+            Engine.SetInput(index, c =>
             {
-                key = Engine.State.Outputs[0].Key;
-                outCombo.SelectedItem = outCombo.Items.Cast<ComboItem>().First(c => (string)c.Value == key);
-            }
-            Engine.SetInput(index, c => { c.MonitorKey = key; c.MonitorVolume = vol; });
-            volLabel.Text = $"{vol:P0}";
-            outCombo.IsEnabled = vol > 0;
-            volRow.IsEnabled = true;
+                c.MonitorKey = "";
+                c.MonitorVolume = 0;
+            });
+            volLabel.Text = "0%";
+            outCombo.IsEnabled = false;
+            volRow.IsEnabled = false;
         }
 
         toggle.Checked += (_, _) =>
@@ -697,32 +697,27 @@ public partial class AudioMixerPage : UserControl, IAppPage
             }
 
             testButton.IsEnabled = false;
+            outCombo.IsEnabled = true;
             testStatus.Text = "Test actief — spreek nu in je microfoon.";
-            Engine.SetInput(index, c =>
+            if (!Engine.StartMicTest(index, testKey, 0.8))
             {
-                c.MonitorKey = testKey;
-                c.MonitorVolume = 0.8;
-            });
+                testButton.IsEnabled = true;
+                testStatus.Text = "Microfoontest kon niet starten: kies een geldige uitvoer.";
+                return;
+            }
 
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
             timer.Tick += (_, _) =>
             {
                 timer.Stop();
-                Engine.SetInput(index, c =>
-                {
-                    c.MonitorKey = originalKey;
-                    c.MonitorVolume = originalVol;
-                });
+                Engine.StopMicTest();
                 testButton.IsEnabled = true;
-                testStatus.Text = "Test gestopt — monitoring keerde terug naar je vorige instelling.";
+                outCombo.IsEnabled = false;
+                testStatus.Text = "Test gestopt — je hoort jezelf nu niet automatisch terug.";
                 _building = true;
-                toggle.IsChecked = originalVol > 0;
-                if (!string.IsNullOrWhiteSpace(originalKey))
-                {
-                    var originalOut = outCombo.Items.Cast<ComboItem>().FirstOrDefault(c => (string)c.Value == originalKey);
-                    if (originalOut != null) outCombo.SelectedItem = originalOut;
-                }
-                slider.Value = originalVol;
+                toggle.IsChecked = false;
+                slider.Value = 0;
+                outCombo.SelectedItem = outCombo.Items[0];
                 _building = false;
                 Apply();
             };

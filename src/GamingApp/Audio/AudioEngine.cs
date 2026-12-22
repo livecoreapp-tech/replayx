@@ -54,6 +54,10 @@ public sealed class AudioEngine : IDisposable
     private string _shareDeviceId = "";
     private readonly float[] _shareBuf = new float[TickFrames * 2];
     private int _shareLogN;
+    private bool _micTestActive;
+    private int _micTestInput = -1;
+    private int _micTestOutput = -1;
+    private double _micTestVolume;
 
     public event Action<float[]> RecordingTap;
     public event Action<string> EngineLog;
@@ -73,6 +77,13 @@ public sealed class AudioEngine : IDisposable
             _inBuf[i] = new float[TickFrames * 2];
         }
         State = Database.Instance.LoadAudioState();
+        // Monitoring naar een uitvoer is per definitie tijdelijk en wordt NOOIT uit
+        // instellingen/database geactiveerd. Oude configs worden bij het laden uitgezet.
+        foreach (var ch in State.Inputs)
+        {
+            ch.MonitorKey = "";
+            ch.MonitorVolume = 0;
+        }
         lock (_mixLock) RebuildCaches();
     }
 
@@ -181,8 +192,8 @@ public sealed class AudioEngine : IDisposable
                 // self-monitoring: inputs patched straight to this output
                 for (int i = 0; i < nIn; i++)
                 {
-                    if (!inActive[i] || _monOutByIn[i] != o) continue;
-                    double mv = State.Inputs[i].MonitorVolume;
+                    if (!inActive[i] || !_micTestActive || i != _micTestInput || _micTestOutput != o) continue;
+                    double mv = _micTestVolume;
                     if (mv <= 0) continue;
                     var src = _inBuf[i];
                     for (int s = 0; s < TickFrames * 2; s++) _sum[s] += (float)(src[s] * mv);
@@ -335,16 +346,47 @@ public sealed class AudioEngine : IDisposable
     public bool IsOutputPlaying(int i) => _devices[i]?.IsRunning ?? false;
 
     // --------------------------------------------------------------- channels
+    /// <summary>
+    /// Start alleen voor de microfoontest een tijdelijke monitoring-route.
+    /// Na StopMicTest of bij Stop/Dispose is er nooit automatische monitoring.
+    /// </summary>
+    public bool StartMicTest(int inputIndex, string outputKey, double volume = 0.8)
+    {
+        lock (_mixLock)
+        {
+            if (inputIndex < 0 || inputIndex >= State.Inputs.Count) return false;
+            int outputIndex = State.Outputs.FindIndex(x => x.Key == outputKey);
+            if (outputIndex < 0) return false;
+            _micTestActive = true;
+            _micTestInput = inputIndex;
+            _micTestOutput = outputIndex;
+            _micTestVolume = Math.Clamp(volume, 0.05, 1.5);
+            Log("Microfoontest actief (tijdelijk)");
+            return true;
+        }
+    }
+
+    public void StopMicTest()
+    {
+        lock (_mixLock)
+        {
+            _micTestActive = false;
+            _micTestInput = -1;
+            _micTestOutput = -1;
+            _micTestVolume = 0;
+        }
+        Log("Microfoontest gestopt");
+    }
+
     private void RebuildCaches()
     {
         for (int i = 0; i < MaxChannels; i++) _monOutByIn[i] = -1;
+        // Geen persistente self-monitoring. `_monOutByIn` wordt bewust nooit uit
+        // MonitorKey/MonitorVolume geladen; alleen StartMicTest mag een route zetten.
         for (int i = 0; i < State.Inputs.Count; i++)
-        {
-            var mk = State.Inputs[i].MonitorKey;
-            if (string.IsNullOrEmpty(mk)) continue;
-            int o = State.Outputs.FindIndex(x => x.Key == mk);
-            _monOutByIn[i] = o;
-        }
+            State.Inputs[i].MonitorVolume = 0;
+        if (!_micTestActive)
+            for (int i = 0; i < State.Inputs.Count; i++) State.Inputs[i].MonitorKey = "";
         int rec = State.Outputs.FindIndex(x => x.Key == RecordingKey);
         _recIdx = rec >= 0 ? rec : (State.Outputs.Count > 3 ? 3 : Math.Max(0, State.Outputs.Count - 1));
 
@@ -740,6 +782,10 @@ public sealed class AudioEngine : IDisposable
         if (t is { IsAlive: true }) t.Join(500);
         lock (_mixLock)
         {
+            _micTestActive = false;
+            _micTestInput = -1;
+            _micTestOutput = -1;
+            _micTestVolume = 0;
             _shareOn = false;
             try { _shareDev?.Dispose(); } catch { }
             _shareDev = null;

@@ -912,6 +912,13 @@ public sealed class Database : IDisposable
     {
         foreach (var ch in state.Inputs.Concat(state.Outputs))
         {
+            // No persistent mic monitoring: monitoring is only allowed by the explicit
+            // 8-second mic test in AudioMixerPage.
+            if (ch.Kind == ChannelKind.Input)
+            {
+                ch.MonitorKey = "";
+                ch.MonitorVolume = 0;
+            }
             Exec(@"INSERT INTO audio_channels(kind, idx, chan_key, name, device_id, mode, process_name, volume, mute, solo, mono, monitor_key, monitor_vol)
                    VALUES(@k,@i,@ck,@n,@d,@m,@p,@v,@mu,@s,@mo,@mk,@mv)
                    ON CONFLICT(kind, idx) DO UPDATE SET chan_key=@ck, name=@n, device_id=@d, mode=@m, process_name=@p,
