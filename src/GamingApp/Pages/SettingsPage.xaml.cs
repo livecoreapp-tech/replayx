@@ -26,6 +26,7 @@ public partial class SettingsPage : UserControl, IAppPage
         ServerUrlBox.Text = s.ServerUrl;
         TokenBox.Text = s.ServerToken;
         AutoUpdateCheck.IsChecked = s.AutoCheckUpdates;
+        AutoInstallCheck.IsChecked = s.AutoInstallUpdates;
         FpsOverlayCheck.IsChecked = s.FpsOverlayEnabled;
         FpsOverlayStatus.Text = App.Runtime?.Fps?.Status ?? "FPS-bron wordt gecontroleerd.";
         SyncCheck.IsChecked = s.SyncToServer;
@@ -83,6 +84,7 @@ public partial class SettingsPage : UserControl, IAppPage
         s.ServerUrl = ServerUrlBox.Text.Trim().TrimEnd('/');
         s.ServerToken = TokenBox.Text.Trim();
         s.AutoCheckUpdates = AutoUpdateCheck.IsChecked == true;
+        s.AutoInstallUpdates = AutoInstallCheck.IsChecked == true;
         s.FpsOverlayEnabled = FpsOverlayCheck.IsChecked == true;
         s.SyncToServer = SyncCheck.IsChecked == true;
         s.ClipsRoot = ClipsRootBox.Text.Trim();

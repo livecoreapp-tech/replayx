@@ -18,6 +18,10 @@ public sealed class ClipService
     public event Action<ClipInfo> ClipCreated;
     public string LastError { get; private set; } = "";
 
+    private int _busy;
+    /// <summary>True zolang er een clip wordt gemaakt (gebruikt om updates niet te blokkeren).</summary>
+    public bool IsBusy => System.Threading.Volatile.Read(ref _busy) > 0;
+
     public ClipService(RecorderService video, AudioRingRecorder audio, IRecorderEnvironment env)
     {
         _video = video;
@@ -28,6 +32,7 @@ public sealed class ClipService
     public ClipInfo CreateClip(DateTime startUtc, DateTime endUtc, string game, string eventKey,
         string eventName, string source, string storagePath = null, string title = null)
     {
+        System.Threading.Interlocked.Increment(ref _busy);
         try
         {
             var ff = FFmpegLocator.Get();
@@ -176,6 +181,10 @@ public sealed class ClipService
             App.Log("CLIP", "fout: " + ex);
             _env.Notify("Clip fout: " + ex.Message);
             return null;
+        }
+        finally
+        {
+            System.Threading.Interlocked.Decrement(ref _busy);
         }
     }
 

@@ -1,6 +1,6 @@
 # REPLAYX — dekking van de aangeleverde screens
 
-Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.10. Een schone compile slaagt, maar deze versie is nog niet door Bitdefender beoordeeld of op de pc geïnstalleerd/getest.
+Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.11. Een schone compile slaagt, maar deze versie is nog niet door Bitdefender beoordeeld of op de pc geïnstalleerd/getest.
 
 ## Aanwezig in de huidige GamingApp-basis
 
@@ -15,7 +15,7 @@ Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.10. Een schone c
 ## Gedeeltelijk aanwezig
 
 - **Gameprofielen:** games en exe-namen zijn lokaal instelbaar en events zijn per game configureerbaar. Er is nog geen volledig apart opname-/overlay-profiel per game.
-- **Updates:** de client leest nu automatisch de nieuwste GitHub-release van `livecoreapp-tech/replayx` uit (HTTPS + SHA-256 verplicht, hash wordt uit de release-tekst gelezen, download via GitHub asset-URL). Er is een release-workflow (`.github/workflows/release.yml`) en een lokaal script (`scripts/create-release.ps1`) die zip + hash + release automatisch aanmaken. Nog open: repo moet publiek worden (anders faalt de API-aanvraag zonder token), de eerste release `v1.0.10` moet nog gepubliceerd worden en de EXE is nog niet ondertekend.
+- **Updates:** de client leest nu automatisch de nieuwste GitHub-release van `livecoreapp-tech/replayx` uit (HTTPS + SHA-256 verplicht, hash wordt uit de release-tekst gelezen, download via GitHub asset-URL). Controle gebeurt bij starten en elke 4 uur; met "Updates automatisch installeren" (standaard aan) downloadt en installeert de app zichzelf zonder klik — nooit tijdens een opname of bezige clip. Publiceren gebeurt via `.github/workflows/release.yml` (tag pushen) of `scripts/create-release.ps1`. Bewezen: release v1.0.10 met werkende anonieme download en kloppende hash. Nog open: eerste installatie moet handmatig, EXE is nog niet ondertekend.
 - **Automatische opname:** start nu pas wanneer game-detectie een game vindt. Audio-/videobuffering stopt bij het einde van de gamesessie. Dit is compile-getest, niet runtime-getest in de huidige versie.
 - **Audio monitor:** monitoring staat standaard uit en wordt gemigreerd uit bestaande database-instellingen. Windows' eigen optie “Luisteren naar dit apparaat” valt buiten deze instelling.
 - **UI-stijl:** eigen REPLAYX rood/zwart thema, gegroepeerde navigatie en vernieuwd dashboard. Dit is niet een pixel-perfecte kopie van Medal; er is nog geen runtime-visuele acceptatietest uitgevoerd.
@@ -36,6 +36,6 @@ Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.10. Een schone c
 
 ## Huidige artifact
 
-`D:\Documenten\Default Project\build\REPLAYX-Preview-1.0.10\REPLAYX.exe`
+`D:\Documenten\Default Project\build\REPLAYX-Preview-1.0.11\REPLAYX.exe`
 
 Self-contained mapbuild met FFmpeg naast de EXE. Compile: 0 warnings, 0 errors. Niet gestart of geïnstalleerd vanuit deze sessie; live recorder/FPS/clipgedrag is nog niet runtime-getest.

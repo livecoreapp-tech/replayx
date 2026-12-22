@@ -150,6 +150,7 @@ public class AppSettings
     public string ServerToken { get; set; } = "";
     public string ClipsRoot { get; set; } = "";
     public bool AutoCheckUpdates { get; set; } = true;
+    public bool AutoInstallUpdates { get; set; } = true;
     public bool FpsOverlayEnabled { get; set; } = true;
     public bool AutoRecordOnStart { get; set; } = true;
     public bool SyncToServer { get; set; }

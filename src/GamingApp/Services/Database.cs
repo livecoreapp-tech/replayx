@@ -1024,6 +1024,7 @@ public sealed class Database : IDisposable
             ServerToken = G("server_token", ""),
             ClipsRoot = G("clips_root", AppPaths.DefaultClipsRoot()),
             AutoCheckUpdates = G("auto_check_updates", "1") == "1",
+            AutoInstallUpdates = G("auto_install_updates", "1") == "1",
             FpsOverlayEnabled = G("fps_overlay_enabled", "1") == "1",
             AutoRecordOnStart = G("auto_record", "1") == "1",
             SyncToServer = G("sync_server", "0") == "1",
@@ -1050,6 +1051,7 @@ public sealed class Database : IDisposable
         SetSetting("server_token", s.ServerToken);
         SetSetting("clips_root", s.ClipsRoot);
         SetSetting("auto_check_updates", s.AutoCheckUpdates ? "1" : "0");
+        SetSetting("auto_install_updates", s.AutoInstallUpdates ? "1" : "0");
         SetSetting("fps_overlay_enabled", s.FpsOverlayEnabled ? "1" : "0");
         SetSetting("auto_record", s.AutoRecordOnStart ? "1" : "0");
         SetSetting("sync_server", s.SyncToServer ? "1" : "0");

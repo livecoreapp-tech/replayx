@@ -46,6 +46,10 @@ public sealed class AppRuntime : IRecorderEnvironment
     private bool _audioCaptureActive;
     private int _fpsTargetPid;
     private System.Threading.Timer _retentionTimer;
+    private System.Threading.Timer _updateTimer;
+    private int _updateCheckRunning;
+    private int _updateInstalling;
+    private int _lastUpdateStep = -1;
     private float[] _clipPcm;
 
     public void Initialize()
@@ -342,7 +346,13 @@ public sealed class AppRuntime : IRecorderEnvironment
         }, null, 60_000, 3_600_000);
 
         if (Settings.AutoCheckUpdates)
-            _ = Task.Run(async () => await Updates.CheckAsync());
+        {
+            _ = Task.Run(() => CheckForUpdatesAndMaybeInstallAsync());
+            // Periodieke controle: elke 4 uur (alleen als "automatisch controleren" aanstaat).
+            _updateTimer = new System.Threading.Timer(
+                _ => _ = Task.Run(() => CheckForUpdatesAndMaybeInstallAsync()),
+                null, TimeSpan.FromHours(4), TimeSpan.FromHours(4));
+        }
 
         if (Settings.SyncToServer)
         {
@@ -352,6 +362,72 @@ public sealed class AppRuntime : IRecorderEnvironment
                 await Sync.PushHealthAsync(Recorder.IsRecording, Detector.Current?.Name ?? "", Database.Instance.GetClips().Count);
             });
         }
+    }
+
+    /// <summary>Controleert GitHub op een nieuwere versie en installeert die automatisch.
+    /// Uitgesteld tijdens opname of een bezige clip; het pakket wordt gecontroleerd met SHA-256.</summary>
+    private async Task CheckForUpdatesAndMaybeInstallAsync()
+    {
+        if (System.Threading.Interlocked.CompareExchange(ref _updateCheckRunning, 1, 0) != 0) return;
+        try
+        {
+            var info = await Updates.CheckAsync();
+            if (info == null || !Updates.UpdateAvailable || Updates.Latest == null) return;
+
+            App.Log("UPT", $"update {info.Version} beschikbaar (huidig {Updates.CurrentVersion})");
+
+            if (!Settings.AutoInstallUpdates)
+            {
+                Notify($"Update {info.Version} beschikbaar - installeer via de Updates-pagina");
+                return;
+            }
+
+            if (Recorder.IsRecording || Clips.IsBusy)
+            {
+                App.Log("UPT", "auto-install overgeslagen: opname of clip bezig");
+                return;
+            }
+
+            // Laat de app eerst openen en het opstarten afronden.
+            await Task.Delay(TimeSpan.FromSeconds(45));
+            if (Recorder.IsRecording || Clips.IsBusy) return;
+            if (!Updates.UpdateAvailable || Updates.Latest == null) return;
+
+            if (System.Threading.Interlocked.CompareExchange(ref _updateInstalling, 1, 0) != 0) return;
+            try
+            {
+                string version = Updates.Latest.Version;
+                Notify($"Update {version} wordt gedownload...");
+                var dir = await Updates.DownloadAsync(new Progress<double>(p =>
+                {
+                    int step = (int)(p / 25);
+                    if (step != _lastUpdateStep) { _lastUpdateStep = step; App.Log("UPT", $"download {p:0}%"); }
+                }));
+                App.Log("UPT", "update-pakket klaar: " + dir);
+
+                if (Recorder.IsRecording || Clips.IsBusy)
+                {
+                    App.Log("UPT", "auto-install afgebroken: opname of clip gestart");
+                    return;
+                }
+
+                Notify($"Update {version} wordt geinstalleerd - REPLAYX herstart...");
+                Updates.InstallAndRestart(dir, () =>
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                        System.Windows.Application.Current.Shutdown()));
+            }
+            catch (Exception ex)
+            {
+                App.Log("UPT", "auto-install fout: " + ex.Message);
+                Notify("Update installeren mislukt: " + ex.Message);
+            }
+            finally { System.Threading.Interlocked.Exchange(ref _updateInstalling, 0); }
+        }
+        catch (Exception ex)
+        {
+            App.Log("UPT", "update-check fout: " + ex.Message);
+        }
+        finally { System.Threading.Interlocked.Exchange(ref _updateCheckRunning, 0); }
     }
 
     /// <summary>Zet delen automatisch aan op een gevonden virtueel apparaat (bv. VB-CABLE).
@@ -559,6 +635,7 @@ public sealed class AppRuntime : IRecorderEnvironment
     public void Shutdown()
     {
         try { _retentionTimer?.Dispose(); } catch { }
+        try { _updateTimer?.Dispose(); } catch { }
         try { _fpsOverlayTimer?.Stop(); } catch { }
         try { StopFpsOverlaySession(); } catch { }
         try { Fps?.Dispose(); } catch { }
