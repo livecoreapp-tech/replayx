@@ -9,6 +9,8 @@ public class GameInfo
     public string Name { get; set; }
     public string Category { get; set; } = "Game";
     public bool Enabled { get; set; } = true;
+    public bool AutoRecordEnabled { get; set; } = true;
+    public bool AutoClipsEnabled { get; set; } = true;
     public int Priority { get; set; }
     public bool Detected { get; set; }
     public int ProcessId { get; set; }
@@ -152,6 +154,7 @@ public class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public bool AutoInstallUpdates { get; set; } = true;
     public bool FpsOverlayEnabled { get; set; } = true;
+    public bool AutoClipsEnabled { get; set; } = true;
     public bool AutoRecordOnStart { get; set; } = true;
     public bool SyncToServer { get; set; }
     public string Language { get; set; } = "nl";

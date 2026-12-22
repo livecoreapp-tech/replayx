@@ -55,25 +55,55 @@ public sealed class FpsHudWindow : Window
         _notice = new TextBlock
         {
             Visibility = Visibility.Collapsed,
-            Foreground = new SolidColorBrush(Color.FromRgb(255, 105, 120)),
+            Foreground = Brushes.White,
             FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 11,
+            FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 340,
-            Margin = new Thickness(0, 4, 0, 0),
+            MaxWidth = 330,
+            Margin = new Thickness(0),
             IsHitTestVisible = false
         };
+        var noticeIcon = new Border
+        {
+            Width = 34,
+            Height = 34,
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.FromRgb(245, 38, 61)),
+            IsHitTestVisible = false,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        noticeIcon.Child = new TextBlock
+        {
+            Text = "▶",
+            Foreground = Brushes.White,
+            FontSize = 14,
+            FontWeight = FontWeights.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false
+        };
+
+        var noticeText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        noticeText.Children.Add(_notice);
+
+        var toastRow = new StackPanel { Orientation = Orientation.Horizontal };
+        toastRow.Children.Add(noticeIcon);
+        toastRow.Children.Add(noticeText);
+
         var stack = new StackPanel();
         stack.Children.Add(_value);
-        stack.Children.Add(_notice);
+        stack.Children.Add(toastRow);
+        toastRow.Visibility = Visibility.Collapsed;
+
+        _notice.Tag = toastRow;
         _frame = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(220, 12, 14, 18)),
+            Background = new SolidColorBrush(Color.FromArgb(236, 12, 14, 18)),
             BorderBrush = new SolidColorBrush(Color.FromRgb(245, 38, 61)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(14, 6, 14, 6),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12, 8, 12, 8),
             Child = stack,
             IsHitTestVisible = false
         };
@@ -83,6 +113,7 @@ public sealed class FpsHudWindow : Window
         {
             _noticeTimer.Stop();
             _notice.Visibility = Visibility.Collapsed;
+            if (_notice.Tag is StackPanel toast) toast.Visibility = Visibility.Collapsed;
             if (!_hasFps) { HideHud(); return; }
             if (_lastGameWindow != IntPtr.Zero) PositionOnGame(_lastGameWindow);
         };
@@ -113,6 +144,7 @@ public sealed class FpsHudWindow : Window
         if (!_hasFps) _value.Visibility = Visibility.Collapsed;
         _notice.Text = $"{title.ToUpperInvariant()}\n{message}";
         _notice.Visibility = Visibility.Visible;
+        if (_notice.Tag is StackPanel toast) toast.Visibility = Visibility.Visible;
         _noticeTimer.Stop();
         _noticeTimer.Start();
         if (!IsVisible) Show();

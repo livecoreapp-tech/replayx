@@ -20,6 +20,7 @@ public sealed class EventEngine : IDisposable
     private readonly GameDetector _detector;
     private readonly AudioEngine _audio;
     private readonly ClipService _clips;
+    private readonly Func<bool> _autoClipsAllowed;
     private readonly List<IEventDetector> _active = new();
     private readonly Dictionary<string, DateTime> _lastSignal = new();
     private readonly Dictionary<string, DateTime> _lastClip = new();
@@ -34,11 +35,16 @@ public sealed class EventEngine : IDisposable
     public List<GameEventSignal> RecentEvents { get; } = new();
     public GameInfo CurrentGame => _game;
 
-    public EventEngine(GameDetector detector, AudioEngine audio, ClipService clips)
+    /// <param name="autoClipsAllowed">
+    /// Master switch voor automatische clips. Events blijven altijd in de activity-feed
+    /// komen; zonder deze schakelaar wordt alleen het clippen zelf overgeslagen.
+    /// </param>
+    public EventEngine(GameDetector detector, AudioEngine audio, ClipService clips, Func<bool> autoClipsAllowed = null)
     {
         _detector = detector;
         _audio = audio;
         _clips = clips;
+        _autoClipsAllowed = autoClipsAllowed;
         _clips.ClipCreated += c => { if (c.Source == "auto") AutoClipCreated?.Invoke(c); };
         _detector.GameChanged += OnGameChanged;
         OnGameChanged(_detector.Current);
@@ -139,7 +145,8 @@ public sealed class EventEngine : IDisposable
         }
 
         EventRaised?.Invoke(sig);
-        ScheduleClip(sig, gameName);
+        bool gameAutoClips = _game?.AutoClipsEnabled != false;
+        if (gameAutoClips && _autoClipsAllowed?.Invoke() != false) ScheduleClip(sig, gameName);
     }
 
     private void AddRecent(GameEventSignal sig, EventConfig cfg, bool willClip)

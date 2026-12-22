@@ -160,7 +160,11 @@ public sealed class Database : IDisposable
             name TEXT NOT NULL UNIQUE,
             category TEXT NOT NULL DEFAULT 'Game',
             enabled INTEGER NOT NULL DEFAULT 1,
-            priority INTEGER NOT NULL DEFAULT 0);");
+            priority INTEGER NOT NULL DEFAULT 0,
+            auto_record_enabled INTEGER NOT NULL DEFAULT 1,
+            auto_clips_enabled INTEGER NOT NULL DEFAULT 1);");
+        EnsureColumn("games", "auto_record_enabled", "INTEGER NOT NULL DEFAULT 1");
+        EnsureColumn("games", "auto_clips_enabled", "INTEGER NOT NULL DEFAULT 1");
         Exec(@"CREATE TABLE IF NOT EXISTS game_executables(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             game_id INTEGER NOT NULL,
@@ -623,14 +627,16 @@ public sealed class Database : IDisposable
 
     // ------------------------------------------------------------------ games
     public List<GameInfo> GetGames() => Query(
-        "SELECT id, name, category, enabled, priority FROM games ORDER BY priority DESC, name;",
+        "SELECT id, name, category, enabled, priority, auto_record_enabled, auto_clips_enabled FROM games ORDER BY priority DESC, name;",
         r => new GameInfo
         {
             Id = r.GetInt32(0),
             Name = r.GetString(1),
             Category = r.GetString(2),
             Enabled = r.GetInt32(3) != 0,
-            Priority = r.GetInt32(4)
+            Priority = r.GetInt32(4),
+            AutoRecordEnabled = r.GetInt32(5) != 0,
+            AutoClipsEnabled = r.GetInt32(6) != 0
         });
 
     public List<GameExecutable> GetExecutables() => Query(
@@ -664,13 +670,15 @@ public sealed class Database : IDisposable
 
     public void UpdateGame(GameInfo g)
     {
-        Exec("UPDATE games SET name=@n, category=@c, enabled=@e, priority=@p WHERE id=@id;",
+        Exec("UPDATE games SET name=@n, category=@c, enabled=@e, priority=@p, auto_record_enabled=@ar, auto_clips_enabled=@ac WHERE id=@id;",
             c =>
             {
                 c.Parameters.AddWithValue("@n", g.Name);
                 c.Parameters.AddWithValue("@c", g.Category);
                 c.Parameters.AddWithValue("@e", g.Enabled ? 1 : 0);
                 c.Parameters.AddWithValue("@p", g.Priority);
+                c.Parameters.AddWithValue("@ar", g.AutoRecordEnabled ? 1 : 0);
+                c.Parameters.AddWithValue("@ac", g.AutoClipsEnabled ? 1 : 0);
                 c.Parameters.AddWithValue("@id", g.Id);
             });
     }
@@ -1026,6 +1034,7 @@ public sealed class Database : IDisposable
             AutoCheckUpdates = G("auto_check_updates", "1") == "1",
             AutoInstallUpdates = G("auto_install_updates", "1") == "1",
             FpsOverlayEnabled = G("fps_overlay_enabled", "1") == "1",
+            AutoClipsEnabled = G("auto_clips_enabled", "1") == "1",
             AutoRecordOnStart = G("auto_record", "1") == "1",
             SyncToServer = G("sync_server", "0") == "1",
             BufferMinutes = int.TryParse(G("buffer_minutes", "3"), out var bm) ? bm : 3,
@@ -1053,6 +1062,7 @@ public sealed class Database : IDisposable
         SetSetting("auto_check_updates", s.AutoCheckUpdates ? "1" : "0");
         SetSetting("auto_install_updates", s.AutoInstallUpdates ? "1" : "0");
         SetSetting("fps_overlay_enabled", s.FpsOverlayEnabled ? "1" : "0");
+        SetSetting("auto_clips_enabled", s.AutoClipsEnabled ? "1" : "0");
         SetSetting("auto_record", s.AutoRecordOnStart ? "1" : "0");
         SetSetting("sync_server", s.SyncToServer ? "1" : "0");
         SetSetting("buffer_minutes", s.BufferMinutes.ToString());

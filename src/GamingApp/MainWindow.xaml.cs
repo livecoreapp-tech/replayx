@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GamingApp.Pages;
@@ -14,6 +17,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, IAppPage> _pages = new();
     private IAppPage _current;
     private DispatcherTimer _timer;
+    private DateTime _appStartUtc = DateTime.UtcNow;
+    private DateTime _lastMaxClick = DateTime.MinValue;
 
     public MainWindow()
     {
@@ -31,12 +36,121 @@ public partial class MainWindow : Window
             UpdateUpdateBadge();
         }
 
+        SourceInitialized += (_, _) => HookMinMaxInfo();
+        StateChanged += (_, _) => OnWindowStateChanged();
+
         ShowPage("dashboard");
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
     }
+
+    // ------------------------------------------------------------ vensterbediening
+
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            // Dubbelklik = maximaliseren/normaliseren (met minimum-interval tegen
+            // drie kliks die als twee dubbelklikken worden geteld).
+            if ((DateTime.UtcNow - _lastMaxClick).TotalMilliseconds < 400) return;
+            _lastMaxClick = DateTime.UtcNow;
+            WindowState = WindowState == WindowState.Maximized
+                ? WindowState.Normal
+                : WindowState.Maximized;
+            return;
+        }
+
+        if (WindowState == WindowState.Maximized) return;
+        try { DragMove(); } catch { /* losse muis-release tijdens slepen */ }
+    }
+
+    private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Max_Click(object sender, RoutedEventArgs e)
+        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void OnWindowStateChanged()
+    {
+        bool max = WindowState == WindowState.Maximized;
+        RootBorder.CornerRadius = max ? new CornerRadius(0) : new CornerRadius(10);
+        RootBorder.BorderThickness = max ? new Thickness(0) : new Thickness(1);
+        MaxButton.Content = max ? "\u2B1C" : "\u25A1";
+    }
+
+    /// <summary>
+    /// Zonder systeemkader maximaliseert een venster standaard over de taakbalk en
+    /// buiten beeld. WM_GETMINMAXINFO begrenst tot het werkblad van de monitor.
+    /// </summary>
+    private void HookMinMaxInfo()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        var src = HwndSource.FromHwnd(hwnd);
+        src?.AddHook(WndProc);
+    }
+
+    private static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_GETMINMAXINFO = 0x0024;
+        if (msg != WM_GETMINMAXINFO) return IntPtr.Zero;
+
+        var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (monitor != IntPtr.Zero)
+        {
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (GetMonitorInfo(monitor, ref info))
+            {
+                mmi.MaxPosition.X = Math.Abs(info.Work.Left - info.Monitor.Left);
+                mmi.MaxPosition.Y = Math.Abs(info.Work.Top - info.Monitor.Top);
+                mmi.MaxSize.X = Math.Abs(info.Work.Right - info.Work.Left);
+                mmi.MaxSize.Y = Math.Abs(info.Work.Bottom - info.Work.Top);
+                mmi.MaxTrackSize.X = mmi.MaxSize.X;
+                mmi.MaxTrackSize.Y = mmi.MaxSize.Y;
+                Marshal.StructureToPtr(mmi, lParam, false);
+                handled = true;
+            }
+        }
+        return IntPtr.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PointL { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RectL { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public PointL Reserved;
+        public PointL MaxSize;
+        public PointL MaxPosition;
+        public PointL MinTrackSize;
+        public PointL MaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public RectL Monitor;
+        public RectL Work;
+        public int Flags;
+    }
+
+    private const int MONITOR_DEFAULTTONEAREST = 2;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo info);
+
+    // ------------------------------------------------------------ navigatie
 
     public void NavigateTo(string tag)
     {
@@ -108,40 +222,77 @@ public partial class MainWindow : Window
         ShowPage("updates");
     }
 
+    // ------------------------------------------------------------ live status
+
     private void Tick()
     {
         var rt = App.Runtime;
         if (rt == null) return;
         try
         {
+            var brush = (Brush)FindResource("B.Muted");
+            var accent = (Brush)FindResource("B.Accent");
+            var ok = (Brush)FindResource("B.Ok");
+            var text = (Brush)FindResource("B.Text");
+
             bool rec = rt.Recorder.IsRecording;
-            RecDot.Opacity = rec ? 1 : 0.25;
+            RecDot.Opacity = rec ? 1 : 0.35;
+            RecDot.Fill = rec ? accent : brush;
+            RecText.Text = rec ? "RECORDING ACTIVE" : "PAUSED";
+            RecText.Foreground = rec ? accent : brush;
+
+            double cap = Math.Max(1, rt.Settings.BufferMinutes * 60.0);
             if (rec)
             {
                 var elapsed = (DateTime.UtcNow - rt.Recorder.SessionStartUtc).TotalSeconds;
-                double cap = rt.Settings.BufferMinutes * 60.0;
-                if (elapsed > cap) elapsed = cap;
-                RecText.Text = "Recording: ON";
-                RecText.Foreground = Brushes.White;
-                BufferText.Text = $"{(int)elapsed / 60:00}:{(int)elapsed % 60:00} / {rt.Settings.BufferMinutes:00}:00";
+                double buffered = Math.Min(elapsed, cap);
+                BufferText.Text = $"{(int)Math.Round(buffered / cap * 100)}%";
+                BufferText.Foreground = buffered / cap > 0.9 ? (Brush)FindResource("B.Warn") : text;
             }
             else
             {
-                RecText.Text = "Recording: OFF";
-                RecText.Foreground = (Brush)FindResource("B.Muted");
-                BufferText.Text = "--:--";
+                BufferText.Text = "0%";
+                BufferText.Foreground = brush;
             }
 
             var mic = rt.Audio.State.Inputs.FirstOrDefault(x => x.Mode == GamingApp.Models.SourceMode.Microphone);
             bool micMonitor = mic != null && mic.MonitorVolume > 0 && !string.IsNullOrEmpty(mic.MonitorKey);
             MicText.Text = micMonitor ? "AAN" : "UIT";
-            MicText.Foreground = micMonitor ? (Brush)FindResource("B.Danger") : (Brush)FindResource("B.Muted");
+            MicText.Foreground = micMonitor ? accent : brush;
 
             var game = rt.Detector.Current;
-            string gameName = game?.Name ?? "Geen game";
-            GameText.Text = gameName;
-            SidebarGameText.Text = game != null ? $"Speelt nu: {gameName}" : "Geen game gedetecteerd";
-            SidebarGameText.Foreground = game != null ? (Brush)FindResource("B.Accent2") : (Brush)FindResource("B.Muted");
+            GameText.Text = game?.Name ?? "Geen game";
+            GameText.Foreground = game != null ? text : brush;
+            SidebarGameText.Text = game != null ? $"Speelt nu: {game.Name}" : "Geen game gedetecteerd";
+            SidebarGameText.Foreground = game != null ? (Brush)FindResource("B.Accent2") : brush;
+
+            // Sessieduur van de huidige gamesessie.
+            if (rt.SessionGame != null && rt.SessionStartUtc != default)
+            {
+                var span = DateTime.UtcNow - rt.SessionStartUtc;
+                SessionText.Text = span.TotalHours >= 1
+                    ? $"{(int)span.TotalHours:00}:{span.Minutes:00}:{span.Seconds:00}"
+                    : $"{span.Minutes:00}:{span.Seconds:00}";
+                SessionText.Foreground = text;
+            }
+            else
+            {
+                SessionText.Text = "--:--";
+                SessionText.Foreground = brush;
+            }
+
+            // Auto-clips schakelaar (Dashboard + titelbalk delen dezelfde setting).
+            bool autoClips = rt.Settings?.AutoClipsEnabled != false;
+            AutoClipText.Text = autoClips ? "aan" : "uit";
+            AutoClipText.Foreground = autoClips ? ok : brush;
+
+            // FPS van de game die nu actief is (PresentMon), anders "--".
+            string exe = rt.ActiveExecutable;
+            double? fps = string.IsNullOrEmpty(exe) ? null : rt.Fps.GetFps(exe);
+            FpsText.Text = fps.HasValue ? $"{fps.Value:0}" : "--";
+            FpsText.Foreground = fps.HasValue ? text : brush;
+
+            StatusDot.Fill = rec ? accent : brush;
         }
         catch (Exception ex)
         {

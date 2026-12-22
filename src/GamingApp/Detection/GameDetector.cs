@@ -40,6 +40,7 @@ public sealed class GameDetector : IDisposable
             foreach (var g in games)
             {
                 _games[g.Id] = g;
+                if (!g.Enabled) continue;
                 foreach (var e in execs.Where(x => x.GameId == g.Id))
                 {
                     if (!_exeMap.TryGetValue(e.ExeName, out var existing) || g.Priority > existing.Priority)

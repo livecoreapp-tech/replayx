@@ -55,6 +55,8 @@ public partial class GamesPage : UserControl, IAppPage
         NameBox.Text = _selected.Name;
         CategoryBox.Text = _selected.Category;
         PriorityBox.Text = _selected.Priority.ToString();
+        AutoRecordGameCheck.IsChecked = _selected.AutoRecordEnabled;
+        AutoClipGameCheck.IsChecked = _selected.AutoClipsEnabled;
         LoadExes(_selected.Id);
         UpdateDetectie();
     }
@@ -143,6 +145,8 @@ public partial class GamesPage : UserControl, IAppPage
         _selected.Name = NameBox.Text.Trim();
         _selected.Category = CategoryBox.Text.Trim();
         if (int.TryParse(PriorityBox.Text, out var p)) _selected.Priority = p;
+        _selected.AutoRecordEnabled = AutoRecordGameCheck.IsChecked == true;
+        _selected.AutoClipsEnabled = AutoClipGameCheck.IsChecked == true;
         Database.Instance.UpdateGame(_selected);
         App.Runtime?.Detector.Reload();
         Load();

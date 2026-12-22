@@ -596,6 +596,25 @@ public partial class AudioMixerPage : UserControl, IAppPage
         strip.MonitorOut = outCombo;
         panel.Children.Add(outCombo);
 
+        var testButton = new Button
+        {
+            Content = "🎤 Microfoon testen (8 sec)",
+            Style = (Style)FindResource("Btn"),
+            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(12, 7, 12, 7),
+            IsEnabled = state.Mode == SourceMode.Microphone
+        };
+        panel.Children.Add(testButton);
+
+        var testStatus = new TextBlock
+        {
+            Text = "Test speelt tijdelijk naar je gekozen uitvoer; monitoring keert na 8 seconden terug.",
+            Style = (Style)FindResource("Muted"),
+            FontSize = 10,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 5, 0, 0)
+        };
+        panel.Children.Add(testStatus);
         var volRow = new DockPanel { Margin = new Thickness(0, 6, 0, 0), IsEnabled = state.MonitorVolume > 0 };
         var volLabel = new TextBlock
         {
@@ -658,6 +677,56 @@ public partial class AudioMixerPage : UserControl, IAppPage
             if (_building) return;
             volLabel.Text = $"{slider.Value:P0}";
             if (toggle.IsChecked == true) Apply();
+        };
+        testButton.Click += (_, _) =>
+        {
+            if (_building) return;
+            string originalKey = state.MonitorKey;
+            double originalVol = state.MonitorVolume;
+            string testKey = outCombo.SelectedItem is ComboItem ci ? (string)ci.Value : "";
+            if (testKey.Length == 0 && Engine.State.Outputs.Count > 0)
+            {
+                testKey = Engine.State.Outputs[0].Key;
+                var testOut = outCombo.Items.Cast<ComboItem>().FirstOrDefault(c => (string)c.Value == testKey);
+                if (testOut != null) outCombo.SelectedItem = testOut;
+            }
+            if (testKey.Length == 0)
+            {
+                testStatus.Text = "Geen uitvoer gevonden om naar te testen.";
+                return;
+            }
+
+            testButton.IsEnabled = false;
+            testStatus.Text = "Test actief — spreek nu in je microfoon.";
+            Engine.SetInput(index, c =>
+            {
+                c.MonitorKey = testKey;
+                c.MonitorVolume = 0.8;
+            });
+
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                Engine.SetInput(index, c =>
+                {
+                    c.MonitorKey = originalKey;
+                    c.MonitorVolume = originalVol;
+                });
+                testButton.IsEnabled = true;
+                testStatus.Text = "Test gestopt — monitoring keerde terug naar je vorige instelling.";
+                _building = true;
+                toggle.IsChecked = originalVol > 0;
+                if (!string.IsNullOrWhiteSpace(originalKey))
+                {
+                    var originalOut = outCombo.Items.Cast<ComboItem>().FirstOrDefault(c => (string)c.Value == originalKey);
+                    if (originalOut != null) outCombo.SelectedItem = originalOut;
+                }
+                slider.Value = originalVol;
+                _building = false;
+                Apply();
+            };
+            timer.Start();
         };
 
         return panel;

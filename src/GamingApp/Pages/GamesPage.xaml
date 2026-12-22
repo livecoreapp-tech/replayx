@@ -47,6 +47,16 @@
                                    Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
 
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,4,0,8">
+                        <StackPanel>
+                            <TextBlock Text="Automatisch opnemen voor deze game" Style="{StaticResource H2}" Margin="0,0,0,6"/>
+                            <CheckBox x:Name="AutoRecordGameCheck" Content="Start opname automatisch zodra deze game gedetecteerd wordt"
+                                      Foreground="{StaticResource B.Text}" Margin="0,0,0,6"/>
+                            <CheckBox x:Name="AutoClipGameCheck" Content="Maak automatisch clips voor aangevinkte game-events"
+                                      Foreground="{StaticResource B.Text}"/>
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Style="{StaticResource H2}" Text="Processen / executables" Margin="0,14,0,6"/>
                     <StackPanel x:Name="ExeList"/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">

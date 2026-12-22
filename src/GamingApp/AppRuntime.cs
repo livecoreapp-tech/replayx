@@ -30,6 +30,16 @@ public sealed class AppRuntime : IRecorderEnvironment
     public HotkeyManager Hotkeys { get; private set; }
     public UpdateService Updates { get; private set; }
     public PresentMonService Fps { get; private set; }
+    public SystemInfoService SystemInfo { get; private set; }
+
+    /// <summary>Game waarvoor nu een sessie loopt; null als er geen sessie actief is.</summary>
+    public GameInfo SessionGame { get { lock (_sessionLock) return _sessionGame; } }
+
+    /// <summary>Starttijd van de huidige gamesessie (UTC).</summary>
+    public DateTime SessionStartUtc { get { lock (_sessionLock) return _sessionStartUtc; } }
+
+    /// <summary>Executable waarop de FPS-meting nu is gericht (leeg als er geen game actief is).</summary>
+    public string ActiveExecutable => _fpsTargetExecutable;
     private FpsHudWindow FpsHud { get; set; }
     private DispatcherTimer _fpsOverlayTimer;
     private string _fpsTargetExecutable = "";
@@ -61,6 +71,8 @@ public sealed class AppRuntime : IRecorderEnvironment
         Db = Database.Instance;
         Settings = Db.LoadSettings();
         Fps = new PresentMonService();
+        SystemInfo = new SystemInfoService();
+        SystemInfo.Start();
         FpsHud = new FpsHudWindow();
         _fpsOverlayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _fpsOverlayTimer.Tick += (_, _) => TickFpsOverlay();
@@ -110,7 +122,7 @@ public sealed class AppRuntime : IRecorderEnvironment
             catch { }
         });
 
-        Events = new EventEngine(Detector, Audio, Clips);
+        Events = new EventEngine(Detector, Audio, Clips, () => Settings?.AutoClipsEnabled ?? true);
         Events.Log += m => App.Log("EV", m);
         Events.AutoClipCreated += _ => StateChanged?.Invoke();
 
@@ -150,9 +162,16 @@ public sealed class AppRuntime : IRecorderEnvironment
         {
             if (Recorder?.WantRecording == true) StopRecording();
         }
-        else if (Settings?.AutoRecordOnStart == true && Recorder?.WantRecording != true)
+        else if (Settings?.AutoRecordOnStart == true &&
+                 game.AutoRecordEnabled &&
+                 Recorder?.WantRecording != true)
         {
             StartRecording();
+        }
+        else if (game != null && !game.AutoRecordEnabled)
+        {
+            // Per-game opname-uit schakelt automatisch opnemen uit; bestaande opname wordt gestopt.
+            if (Recorder?.WantRecording == true) StopRecording();
         }
 
         StateChanged?.Invoke();
@@ -583,7 +602,15 @@ public sealed class AppRuntime : IRecorderEnvironment
     public void Notify(string message)
     {
         Notification?.Invoke(message);
-        if (string.IsNullOrWhiteSpace(message) || Settings?.FpsOverlayEnabled != true) return;
+        if (string.IsNullOrWhiteSpace(message)) return;
+
+        bool isClipToast = message.StartsWith("CLIP OPGESLAGEN:", StringComparison.OrdinalIgnoreCase) ||
+                           message.StartsWith("AUTOMATISCHE CLIP:", StringComparison.OrdinalIgnoreCase) ||
+                           message.StartsWith("Clip van de laatste", StringComparison.OrdinalIgnoreCase);
+
+        // Clip-meldingen blijven actief als de FPS-overlay uit staat. De overige meldingen
+        // gebruiken de bestaande overlay-setting.
+        if (!isClipToast && Settings?.FpsOverlayEnabled != true) return;
 
         string title = "REPLAYX";
         string body = message;
@@ -643,6 +670,7 @@ public sealed class AppRuntime : IRecorderEnvironment
         try { SetGameAudioBufferActive(false); } catch { }
         try { Hotkeys?.Dispose(); } catch { }
         try { Events?.Dispose(); } catch { }
+        try { SystemInfo?.Dispose(); } catch { }
         try { Detector?.Dispose(); } catch { }
         try { AudioRecorder?.Stop(); } catch { }
         try { Recorder?.Stop(); } catch { }
