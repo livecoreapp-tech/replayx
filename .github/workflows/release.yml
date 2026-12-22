@@ -22,6 +22,13 @@ on:
 permissions:
   contents: write
 
+# Nooit twee release-runs tegelijk voor dezelfde tag: als je een tag opnieuw duwt
+# terwijl de vorige run nog bezig is, wacht de nieuwe run in plaats van dat ze
+# elkaar overnemen (dat leverde eerder een release-tekst met een verkeerde hash op).
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-release:
     runs-on: windows-latest
@@ -109,19 +116,80 @@ jobs:
           Write-Host "Setup:  $exe ($((Get-Item $exe).Length) bytes)"
           Write-Host "SHA256: $shash"
 
+      # Eén bron van waarheid voor de release-tekst: hetzelfde bestand wordt door de
+      # release-actie gebruikt én na het uploaden gecontroleerd/afgedwongen.
+      - name: Maak release-tekst
+        shell: pwsh
+        run: |
+          $lines = @(
+            'REPLAYX ${{ steps.pkg.outputs.version }}'
+            ''
+            '**Installer:** ${{ steps.setup.outputs.file }} - dubbelklikken om te installeren (geen beheerdersrechten nodig).'
+            '**Update-pakket:** ${{ steps.pkg.outputs.zip }} - wordt gebruikt door de ingebouwde updater.'
+            ''
+            'SHA256: ${{ steps.pkg.outputs.hash }}'
+            'Setup-SHA256: ${{ steps.setup.outputs.hash }}'
+          )
+          $text = ($lines -join "`n") + "`n"
+          # expliciete UTF-8 zonder BOM, onafhankelijk van de PowerShell-versie
+          [IO.File]::WriteAllText((Join-Path (Get-Location) 'release-body.md'), $text, (New-Object Text.UTF8Encoding($false)))
+          Write-Host 'Release-tekst:'
+          Get-Content 'release-body.md'
+
       - name: Maak GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: REPLAYX ${{ steps.pkg.outputs.version }}
-          body: |
-            REPLAYX ${{ steps.pkg.outputs.version }}
-
-            **Installer:** ${{ steps.setup.outputs.file }} - dubbelklikken om te installeren (geen beheerdersrechten nodig).
-            **Update-pakket:** ${{ steps.pkg.outputs.zip }} - wordt gebruikt door de ingebouwde updater.
-
-            SHA256: ${{ steps.pkg.outputs.hash }}
-            Setup-SHA256: ${{ steps.setup.outputs.hash }}
+          body_path: release-body.md
           files: |
             ${{ steps.pkg.outputs.zip }}
             ${{ steps.setup.outputs.file }}
+
+      # De ingebouwde updater keurt een pakket af als de SHA-256 in de release-tekst
+      # niet klopt, dus dit controleren we expliciet én forceren we de juiste tekst.
+      - name: Zet en controleer de release-tekst
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag       = '${{ github.ref_name }}'
+          $zipName   = '${{ steps.pkg.outputs.zip }}'
+          $setupName = '${{ steps.setup.outputs.file }}'
+          $zipHash   = '${{ steps.pkg.outputs.hash }}'
+          $setupHash = '${{ steps.setup.outputs.hash }}'
+          $zipSize   = [int64]'${{ steps.pkg.outputs.size }}'
+          # Niet Get-Content -Raw: die string bevat extra eigenschappen (PSPath, PSDrive, ...)
+          # die ConvertTo-Json mee zou serialiseren, waardoor de body een object wordt.
+          $expected  = [IO.File]::ReadAllText((Resolve-Path 'release-body.md'))
+
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept        = 'application/vnd.github+json'
+            'User-Agent'  = 'replayx-release-check'
+          }
+          $api  = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+          $rel  = Invoke-RestMethod -Uri "$api/releases/tags/$tag" -Headers $headers -TimeoutSec 60
+
+          if ($rel.body -notlike "*$zipHash*" -or $rel.body -notlike "*$setupHash*") {
+            Write-Host 'Release-tekst bevat de hash niet - bijwerken...'
+            $payload = @{ body = $expected } | ConvertTo-Json -Compress
+            Invoke-RestMethod -Method Patch -Uri "$api/releases/$($rel.id)" -Headers $headers `
+              -ContentType 'application/json; charset=utf-8' `
+              -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 60 | Out-Null
+            $rel = Invoke-RestMethod -Uri "$api/releases/tags/$tag" -Headers $headers -TimeoutSec 60
+          }
+
+          if ($rel.body -notlike "*$zipHash*")   { throw "Release-tekst bevat de SHA-256 van $zipName niet" }
+          if ($rel.body -notlike "*$setupHash*") { throw "Release-tekst bevat de SHA-256 van $setupName niet" }
+
+          $names = @($rel.assets | ForEach-Object { $_.name })
+          foreach ($must in @($zipName, $setupName)) {
+            if ($names -notcontains $must) { throw "Release mist asset: $must" }
+          }
+          $zipAsset = $rel.assets | Where-Object { $_.name -eq $zipName }
+          if ([int64]$zipAsset.size -ne $zipSize) {
+            throw "Asset-grootte van $zipName klopt niet: $($zipAsset.size) in plaats van $zipSize"
+          }
+
+          Write-Host "Release klopt: SHA-256 $zipHash (asset $($zipAsset.size) bytes)"
