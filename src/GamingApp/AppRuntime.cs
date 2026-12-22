@@ -215,6 +215,10 @@ public sealed class AppRuntime : IRecorderEnvironment
             Fps.Start();
         }
 
+        FpsHud.Configure(Settings.FpsOverlayStyle, Settings.FpsOverlayPosition,
+            Settings.FpsOverlayBackground, Settings.FpsOverlayShowCpu,
+            Settings.FpsOverlayShowGpu, Settings.FpsOverlayShowRam);
+        FpsHud.UpdateMetrics(SystemInfo?.CpuPercent, SystemInfo?.GpuPercent, SystemInfo?.RamPercent);
         var fps = Fps.GetFps(executable);
         if (fps.HasValue) FpsHud.ShowFps(fps.Value, hwnd);
         else FpsHud.HideHud();

@@ -39,7 +39,7 @@ public sealed class SystemInfoService : IDisposable
     /// <summary>Wordt vanaf een achtergrondthread aangeroepen; afhandelen op de UI-thread.</summary>
     public event Action? Changed;
 
-    public void Start(int intervalMs = 1000)
+    public void Start(int intervalMs = 250)
     {
         lock (_gate)
         {

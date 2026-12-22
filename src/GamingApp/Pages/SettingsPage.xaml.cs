@@ -29,6 +29,18 @@ public partial class SettingsPage : UserControl, IAppPage
         AutoInstallCheck.IsChecked = s.AutoInstallUpdates;
         FpsOverlayCheck.IsChecked = s.FpsOverlayEnabled;
         FpsOverlayStatus.Text = App.Runtime?.Fps?.Status ?? "FPS-bron wordt gecontroleerd.";
+        if (FpsStyleCombo.Items.Count == 0)
+        {
+            FpsStyleCombo.ItemsSource = new[] { "REPLAYX", "NVIDIA GeForce", "Minimal", "Gaming" };
+            FpsPositionCombo.ItemsSource = new[] { "Linksboven", "Rechtsboven", "Linksonder", "Rechtsonder", "Boven midden", "Midden" };
+            FpsBackgroundCombo.ItemsSource = new[] { "Dark", "Transparent", "Green", "Red" };
+        }
+        FpsStyleCombo.SelectedItem = FpsStyleCombo.Items.Contains(s.FpsOverlayStyle) ? s.FpsOverlayStyle : "REPLAYX";
+        FpsPositionCombo.SelectedItem = FpsPositionCombo.Items.Contains(s.FpsOverlayPosition) ? s.FpsOverlayPosition : "Rechtsboven";
+        FpsBackgroundCombo.SelectedItem = FpsBackgroundCombo.Items.Contains(s.FpsOverlayBackground) ? s.FpsOverlayBackground : "Dark";
+        FpsShowCpuCheck.IsChecked = s.FpsOverlayShowCpu;
+        FpsShowGpuCheck.IsChecked = s.FpsOverlayShowGpu;
+        FpsShowRamCheck.IsChecked = s.FpsOverlayShowRam;
         SyncCheck.IsChecked = s.SyncToServer;
         ClipsRootBox.Text = string.IsNullOrWhiteSpace(s.ClipsRoot)
             ? AppPaths.DefaultClipsRoot()
@@ -86,6 +98,12 @@ public partial class SettingsPage : UserControl, IAppPage
         s.AutoCheckUpdates = AutoUpdateCheck.IsChecked == true;
         s.AutoInstallUpdates = AutoInstallCheck.IsChecked == true;
         s.FpsOverlayEnabled = FpsOverlayCheck.IsChecked == true;
+        s.FpsOverlayStyle = FpsStyleCombo.SelectedItem as string ?? "REPLAYX";
+        s.FpsOverlayPosition = FpsPositionCombo.SelectedItem as string ?? "Rechtsboven";
+        s.FpsOverlayBackground = FpsBackgroundCombo.SelectedItem as string ?? "Dark";
+        s.FpsOverlayShowCpu = FpsShowCpuCheck.IsChecked == true;
+        s.FpsOverlayShowGpu = FpsShowGpuCheck.IsChecked == true;
+        s.FpsOverlayShowRam = FpsShowRamCheck.IsChecked == true;
         s.SyncToServer = SyncCheck.IsChecked == true;
         s.ClipsRoot = ClipsRootBox.Text.Trim();
         if (int.TryParse(BufferBox.Text, out var bm)) s.BufferMinutes = Math.Clamp(bm, 1, 120);

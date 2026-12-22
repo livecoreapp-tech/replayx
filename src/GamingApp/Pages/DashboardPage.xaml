@@ -24,6 +24,13 @@
                                FontSize="26" Margin="0,4,0,2"/>
                     <TextBlock x:Name="WelcomeSub" Style="{StaticResource Muted}"
                                Text="Live metrics voor je huidige gamesessie."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Border CornerRadius="6" Padding="8,3" Background="#24151A" BorderBrush="#3A2027" BorderThickness="1">
+                            <TextBlock x:Name="DashboardFpsText" Text="FPS --" FontSize="11" FontWeight="Bold" Foreground="{StaticResource B.Accent2}"/>
+                        </Border>
+                        <TextBlock x:Name="DashboardPresentMonText" Text="PresentMon wacht" Style="{StaticResource Muted}"
+                                   FontSize="10.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </StackPanel>
             </DockPanel>
 

@@ -17,6 +17,19 @@
                     <TextBlock Style="{StaticResource H2}" Text="FPS-overlay in game"/>
                     <CheckBox x:Name="FpsOverlayCheck" Content="Toon FPS alleen boven het actieve, gedetecteerde gamevenster"
                               Foreground="{StaticResource B.Text}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
+                        <TextBlock Text="Stijl" Style="{StaticResource Text}" Width="100" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="FpsStyleCombo" Width="150" Style="{StaticResource Combo}"/>
+                        <TextBlock Text="Positie" Style="{StaticResource Text}" Width="90" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                        <ComboBox x:Name="FpsPositionCombo" Width="150" Style="{StaticResource Combo}"/>
+                        <TextBlock Text="Achtergrond" Style="{StaticResource Text}" Width="100" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                        <ComboBox x:Name="FpsBackgroundCombo" Width="150" Style="{StaticResource Combo}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <CheckBox x:Name="FpsShowCpuCheck" Content="CPU" Foreground="{StaticResource B.Text}" Margin="0,0,14,0"/>
+                        <CheckBox x:Name="FpsShowGpuCheck" Content="GPU" Foreground="{StaticResource B.Text}" Margin="0,0,14,0"/>
+                        <CheckBox x:Name="FpsShowRamCheck" Content="RAM" Foreground="{StaticResource B.Text}"/> 
+                    </StackPanel>
                     <TextBlock x:Name="FpsOverlayStatus" Style="{StaticResource Muted}" Margin="0,6,0,0"
                                Text="De HUD verbergt zichzelf automatisch buiten de game. Er wordt geen FPS-simulatie getoond."/>
                 </StackPanel>

@@ -41,7 +41,7 @@ public partial class MainWindow : Window
 
         ShowPage("dashboard");
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
     }

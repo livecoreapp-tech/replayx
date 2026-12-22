@@ -154,6 +154,12 @@ public class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public bool AutoInstallUpdates { get; set; } = true;
     public bool FpsOverlayEnabled { get; set; } = true;
+    public string FpsOverlayStyle { get; set; } = "REPLAYX";
+    public string FpsOverlayPosition { get; set; } = "Rechtsboven";
+    public bool FpsOverlayShowCpu { get; set; } = true;
+    public bool FpsOverlayShowGpu { get; set; } = true;
+    public bool FpsOverlayShowRam { get; set; } = true;
+    public string FpsOverlayBackground { get; set; } = "Dark";
     public bool AutoClipsEnabled { get; set; } = true;
     public bool AutoRecordOnStart { get; set; } = true;
     public bool SyncToServer { get; set; }

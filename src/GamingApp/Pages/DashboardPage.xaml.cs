@@ -37,7 +37,7 @@ public partial class DashboardPage : UserControl, IAppPage
         InitializeComponent();
         TimelineCanvas.SizeChanged += (_, _) => LayoutTimeline();
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _timer.Tick += (_, _) => UpdateLive();
         Loaded += (_, _) => _timer.Start();
         Unloaded += (_, _) => _timer.Stop();
@@ -108,7 +108,15 @@ public partial class DashboardPage : UserControl, IAppPage
             AutoClipBadge.Text = autoClips ? "Auto-clip enabled" : "Auto-clip uit";
             AutoClipBadge.Foreground = autoClips ? (Brush)FindResource("B.Ok") : (Brush)FindResource("B.Muted");
 
-            if (_tick % 10 == 0)
+            string exe = rt.ActiveExecutable;
+            double? fps = string.IsNullOrEmpty(exe) ? null : rt.Fps.GetFps(exe);
+            DashboardFpsText.Text = fps.HasValue ? $"FPS {fps.Value:0}" : "FPS --";
+            DashboardFpsText.Foreground = fps.HasValue
+                ? (Brush)FindResource("B.Accent2")
+                : (Brush)FindResource("B.Muted");
+            DashboardPresentMonText.Text = rt.Fps?.Status ?? "PresentMon niet beschikbaar";
+
+            if (_tick % 4 == 0)
             {
                 RefreshTimeline(rt);
                 StatusPresentMon.Text = string.IsNullOrWhiteSpace(rt.Fps?.Status) ? "-" : rt.Fps.Status;
