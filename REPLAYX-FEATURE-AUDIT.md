@@ -1,6 +1,6 @@
 # REPLAYX — dekking van de aangeleverde screens
 
-Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.11. Een schone compile slaagt, maar deze versie is nog niet door Bitdefender beoordeeld of op de pc geïnstalleerd/getest.
+Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.12. Een schone compile slaagt; de installer en de app zijn op deze pc geinstalleerd en getest (stille installatie + verwijderen), maar nog niet door Bitdefender beoordeeld of in een livesessie met een game getest.
 
 ## Aanwezig in de huidige GamingApp-basis
 
@@ -15,7 +15,8 @@ Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.11. Een schone c
 ## Gedeeltelijk aanwezig
 
 - **Gameprofielen:** games en exe-namen zijn lokaal instelbaar en events zijn per game configureerbaar. Er is nog geen volledig apart opname-/overlay-profiel per game.
-- **Updates:** de client leest nu automatisch de nieuwste GitHub-release van `livecoreapp-tech/replayx` uit (HTTPS + SHA-256 verplicht, hash wordt uit de release-tekst gelezen, download via GitHub asset-URL). Controle gebeurt bij starten en elke 4 uur; met "Updates automatisch installeren" (standaard aan) downloadt en installeert de app zichzelf zonder klik — nooit tijdens een opname of bezige clip. Publiceren gebeurt via `.github/workflows/release.yml` (tag pushen) of `scripts/create-release.ps1`. Bewezen: release v1.0.10 met werkende anonieme download en kloppende hash. Nog open: eerste installatie moet handmatig, EXE is nog niet ondertekend.
+- **Updates:** de client leest nu automatisch de nieuwste GitHub-release van `livecoreapp-tech/replayx` uit (HTTPS + SHA-256 verplicht, hash wordt uit de release-tekst gelezen, download via GitHub asset-URL). Controle gebeurt bij starten en elke 4 uur; met "Updates automatisch installeren" (standaard aan) downloadt en installeert de app zichzelf zonder klik — nooit tijdens een opname of bezige clip. Publiceren gebeurt via `.github/workflows/release.yml` (tag pushen) of `scripts/create-release.ps1`. Bewezen: release v1.0.10 met werkende anonieme download en kloppende hash. Nog open: EXE is nog niet ondertekend.
+- **Installer:** `src/REPLAYXSetup` (WPF, Nederlandstalig, donker/neonrood) bouwt `REPLAYX-Setup-<versie>.exe` — EEN zelfstandig bestand waarin het hele installatiepakket is ingebed. Doelmap standaard `%LOCALAPPDATA%\Programs\REPLAYX` (geen admin nodig), opties voor bureaublad- en menu Start-snelkoppeling, voortgangsbalk, afgeronde-installatiescherm met "Start REPLAYX nu", en een verwijdermodus (`--uninstall`) die ook in Programma's en functies (HKCU-Uninstall-sleutel) staat. Stille modus: `--silent` / `--uninstall --silent`. Installatie wordt geblokkeerd als REPLAYX al uit die map draait. Getest op deze pc: installeren, snelkoppelingen, register, verwijderen en herinstalleren werken (exit 0).
 - **Automatische opname:** start nu pas wanneer game-detectie een game vindt. Audio-/videobuffering stopt bij het einde van de gamesessie. Dit is compile-getest, niet runtime-getest in de huidige versie.
 - **Audio monitor:** monitoring staat standaard uit en wordt gemigreerd uit bestaande database-instellingen. Windows' eigen optie “Luisteren naar dit apparaat” valt buiten deze instelling.
 - **UI-stijl:** eigen REPLAYX rood/zwart thema, gegroepeerde navigatie en vernieuwd dashboard. Dit is niet een pixel-perfecte kopie van Medal; er is nog geen runtime-visuele acceptatietest uitgevoerd.
@@ -31,11 +32,11 @@ Status gecontroleerd op 22-12-2026. De huidige bronbuild is 1.0.11. Een schone c
 - **Discord:** geen werkende botbackend, server-/kanaalkeuze, auto-upload of handmatige “Send to Discord”-actie. De eerder gedeelde botcredentials moeten worden geroteerd; ze staan niet in deze clientbuild.
 - **Abonnementen/betalingen:** geen betaalintegratie, abonnementsvalidatie of watermarkbeleid. Een bankoverschrijving zonder betaalprovider kan niet veilig automatisch worden bevestigd; hiervoor is een PSP/bank-API nodig.
 - **Talen:** er is een taalveld in de data, maar geen volledige vertaalcatalogus of taalkeuzescherm voor alle aangevraagde talen.
-- **Windows-start/achtergrond:** geen afgeronde, ondertekende installer die startup veilig instelt. De eerdere shellmatige startup-aanpassing is teruggedraaid/afwezig; niet opnieuw activeren voordat de distributie is goedgekeurd.
-- **Verkoopdistributie:** huidige preview is niet Authenticode-ondertekend en is niet Bitdefender-goedgekeurd. Er is nog geen MSI/installer, support-/privacy/terms-pakket of openbare update-URL.
+- **Windows-start/achtergrond:** de installer stelt startup bewust NIET in (geen shell-aanpassing). Er is geen ondertekende opstartregistratie; niet activeren voordat de distributie is goedgekeurd.
+- **Verkoopdistributie:** huidige preview en installer zijn niet Authenticode-ondertekend en niet Bitdefender-goedgekeurd. Er is nu wél een installer (eigen wizard, geen MSI), maar nog geen support-/privacy/terms-pakket.
 
 ## Huidige artifact
 
-`D:\Documenten\Default Project\build\REPLAYX-Preview-1.0.11\REPLAYX.exe`
+`D:\Documenten\Default Project\build\REPLAYX-Preview-1.0.12\REPLAYX.exe`
 
 Self-contained mapbuild met FFmpeg naast de EXE. Compile: 0 warnings, 0 errors. Niet gestart of geïnstalleerd vanuit deze sessie; live recorder/FPS/clipgedrag is nog niet runtime-getest.

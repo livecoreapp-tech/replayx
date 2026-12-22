@@ -1,14 +1,16 @@
 # REPLAYX automatische release
 #
 # Wat dit doet:
-#   1. Je duwt een tag (bijv. `git tag v1.0.11 && git push origin v1.0.11`)
-#   2. GitHub bouwt de app op een Windows-runner
+#   1. Je duwt een tag (bijv. `git tag v1.0.12 && git push origin v1.0.12`)
+#   2. GitHub bouwt de app op een Windows-runner (single-file: alles in REPLAYX.exe)
 #   3. ffmpeg wordt opgehaald (staat NIET in de repo, >100 MB per bestand)
-#   4. Alles wordt een zip: REPLAYX-<versie>.zip
-#   5. De SHA-256 wordt berekend en in de release-tekst gezet
-#   6. Er komt automatisch een GitHub Release met de zip als asset
+#   4. Alles wordt een zip: REPLAYX-<versie>.zip (voor de ingebouwde updater)
+#   5. De installer wordt gebouwd: REPLAYX-Setup-<versie>.exe (EEN zelfstandig bestand)
+#   6. De SHA-256 wordt berekend en in de release-tekst gezet
+#   7. Er komt automatisch een GitHub Release met beide bestanden
 #
-# De app (UpdateService.cs) leest precies deze release uit.
+# De app (UpdateService.cs) leest precies deze release uit: hij kiest de .zip en
+# de eerste SHA-256 in de tekst (die van de zip).
 
 name: Release
 
@@ -44,8 +46,8 @@ jobs:
           Copy-Item (Join-Path $bin 'bin\ffprobe.exe') src\GamingApp\ffmpeg2\ -Force
           Get-ChildItem src\GamingApp\ffmpeg2 | Select-Object Name, Length
 
-      - name: Build en publiceer
-        run: dotnet publish src\GamingApp\GamingApp.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o publish
+      - name: Build en publiceer (single-file)
+        run: dotnet publish src\GamingApp\GamingApp.csproj -c Release -r win-x64 --self-contained true -o publish
 
       - name: Zip maken en hash berekenen
         id: pkg
@@ -63,11 +65,36 @@ jobs:
           Write-Host "SHA256: $hash"
           Write-Host "Size:   $size bytes"
 
+      - name: Bouw installer (pakket in de exe ingebed)
+        id: setup
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $zip = (Resolve-Path "REPLAYX-$version.zip").Path
+          dotnet publish src\REPLAYXSetup\REPLAYXSetup.csproj -c Release -r win-x64 --self-contained true `
+            -p:PayloadZip="$zip" -p:AppVersion=$version -o setup-out
+          if ($LASTEXITCODE -ne 0) { throw "Installer build mislukt" }
+          $exe = "REPLAYX-Setup-$version.exe"
+          Move-Item "setup-out\REPLAYX-Setup.exe" $exe -Force
+          $shash = (Get-FileHash -Algorithm SHA256 -Path $exe).Hash.ToLowerInvariant()
+          "file=$exe"   >> $env:GITHUB_OUTPUT
+          "hash=$shash" >> $env:GITHUB_OUTPUT
+          Write-Host "Setup:  $exe ($((Get-Item $exe).Length) bytes)"
+          Write-Host "SHA256: $shash"
+
       - name: Maak GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: REPLAYX ${{ steps.pkg.outputs.version }}
           body: |
+            REPLAYX ${{ steps.pkg.outputs.version }}
+
+            **Installer:** ${{ steps.setup.outputs.file }} - dubbelklikken om te installeren (geen beheerdersrechten nodig).
+            **Update-pakket:** ${{ steps.pkg.outputs.zip }} - wordt gebruikt door de ingebouwde updater.
+
             SHA256: ${{ steps.pkg.outputs.hash }}
-          files: ${{ steps.pkg.outputs.zip }}
+            Setup-SHA256: ${{ steps.setup.outputs.hash }}
+          files: |
+            ${{ steps.pkg.outputs.zip }}
+            ${{ steps.setup.outputs.file }}

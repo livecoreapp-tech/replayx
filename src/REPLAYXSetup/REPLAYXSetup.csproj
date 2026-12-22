@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>REPLAYX-Setup</AssemblyName>
+    <RootNamespace>REPLAYXSetup</RootNamespace>
+    <Product>REPLAYX Setup</Product>
+    <Company>REPLAYX</Company>
+    <AssemblyTitle>REPLAYX Setup</AssemblyTitle>
+    <ApplicationIcon>..\GamingApp\Assets\replayx.ico</ApplicationIcon>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Native dll's worden bij het starten uitgepakt, zodat de installer EEN zelfstandig bestand is. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- AppVersion wordt meegegeven door de release-script/workflow; dit is de fallback. -->
+    <AppVersion Condition="'$(AppVersion)' == ''">1.0.12</AppVersion>
+    <Version>$(AppVersion)</Version>
+    <AssemblyVersion>$(AppVersion).0</AssemblyVersion>
+    <FileVersion>$(AppVersion).0</FileVersion>
+  </PropertyGroup>
+
+  <!--
+    Het installatiepakket is de app-zip (REPLAYX-<versie>.zip). Die wordt tijdens het
+    builden in de setup-exe ingebed:
+
+      dotnet publish src\REPLAYXSetup\REPLAYXSetup.csproj -p:PayloadZip=<pad\pakket.zip> -p:AppVersion=1.0.12
+
+    Zonder PayloadZip compileert het project gewoon (handig voor een snelle compile-check).
+  -->
+  <ItemGroup Condition="'$(PayloadZip)' != ''">
+    <EmbeddedResource Include="$(PayloadZip)">
+      <LogicalName>payload.zip</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\GamingApp\Assets\replayx.ico" Link="Assets\replayx.ico" />
+  </ItemGroup>
+
+</Project>
