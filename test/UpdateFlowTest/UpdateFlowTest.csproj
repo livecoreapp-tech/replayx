@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <!-- Oudere versie dan de huidige release: CheckAsync moet een update vinden. -->
+    <AssemblyVersion>1.0.15.0</AssemblyVersion>
+    <FileVersion>1.0.15.0</FileVersion>
+    <Version>1.0.15</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>UpdateFlowTest</AssemblyName>
+    <RootNamespace>UpdateFlowTest</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Echte productcode, ongewijzigd, gecompileerd in de test -->
+  <ItemGroup>
+    <Compile Include="..\..\src\GamingApp\Services\UpdateService.cs" Link="Product\UpdateService.cs" />
+    <Compile Include="..\..\src\GamingApp\Services\ApiClient.cs" Link="Product\ApiClient.cs" />
+    <Compile Include="..\..\src\GamingApp\Services\SecureConfig.cs" Link="Product\SecureConfig.cs" />
+    <Compile Include="..\..\src\GamingApp\Services\AppPaths.cs" Link="Product\AppPaths.cs" />
+  </ItemGroup>
+
+</Project>
