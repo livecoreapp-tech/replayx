@@ -347,7 +347,7 @@ public sealed class Database : IDisposable
         SeedAudio();
         SeedHotkeys();
         SetSetting("clips_root", AppPaths.DefaultClipsRoot());
-        SetSetting("server_url", "http://192.168.1.42:8090");
+        SetSetting("server_url", SecureConfig.ServerUrl);
         SetSetting("version", "1.0.0");
         SetSetting("buffer_minutes", "3");
         SetSetting("fps", "60");
@@ -1044,7 +1044,7 @@ public sealed class Database : IDisposable
 
         return new AppSettings
         {
-            ServerUrl = G("server_url", "http://192.168.1.42:8090"),
+            ServerUrl = G("server_url", SecureConfig.ServerUrl),
             ServerToken = G("server_token", ""),
             ClipsRoot = G("clips_root", AppPaths.DefaultClipsRoot()),
             AutoCheckUpdates = G("auto_check_updates", "1") == "1",

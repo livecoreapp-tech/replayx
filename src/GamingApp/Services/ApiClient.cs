@@ -15,7 +15,7 @@ public sealed class ApiClient
         Timeout = TimeSpan.FromSeconds(30)
     };
 
-    public string BaseUrl { get; set; } = "http://192.168.1.42:8090";
+    public string BaseUrl { get; set; } = SecureConfig.ServerUrl;
     public string Token { get; set; } = "";
 
     private static readonly JsonSerializerOptions JsonOpts = new()

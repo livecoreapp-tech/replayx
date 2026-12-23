@@ -148,7 +148,7 @@ public class RecordingSettings
 
 public class AppSettings
 {
-    public string ServerUrl { get; set; } = "http://192.168.1.42:8090";
+    public string ServerUrl { get; set; } = Services.SecureConfig.ServerUrl;
     public string ServerToken { get; set; } = "";
     public string ClipsRoot { get; set; } = "";
     public bool AutoCheckUpdates { get; set; } = true;
