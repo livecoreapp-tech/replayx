@@ -85,8 +85,38 @@ namespace BallFollowTest
             return code == 0 && File.Exists(rawPath) && new FileInfo(rawPath).Length >= 256 * 144 * 3;
         }
 
-        private static async Task<int> Main()
+        /// <summary>Debug-modus: analyseer een echte video en toon het gevonden spoor.</summary>
+        private static async Task<int> Smoke(string path, double inT, double outT)
         {
+            Console.WriteLine($"=== Bal-volgen smoke-test: {path} [{inT:0.##}-{outT:0.##}s] ===");
+            if (!File.Exists(path)) { Console.WriteLine("bestand niet gevonden"); return 1; }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var track = await BallTracker.PrefetchAsync(path, inT, outT);
+            sw.Stop();
+            if (track == null || !track.Usable)
+            {
+                Console.WriteLine($"geen bruikbaar spoor (dekking={(track?.Coverage ?? 0):P0}) — analyse {sw.ElapsedMilliseconds} ms");
+                return 2;
+            }
+            Console.WriteLine($"spoor: dekking={track.Coverage:P0}, {track.T.Length} punten, analyse {sw.ElapsedMilliseconds} ms");
+            for (double t = track.T[0]; t <= track.T[^1]; t += 2)
+            {
+                var (x, y) = At(track, t);
+                Console.WriteLine($"  t={t,5:0.0}s  x={x:0.000}  y={y:0.000}");
+            }
+            return 0;
+        }
+
+        private static async Task<int> Main(string[] args)
+        {
+            if (args.Length >= 1)
+            {
+                if (!SetupFfmpeg()) return 1;
+                double inT = args.Length > 1 && double.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var a) ? a : 0;
+                double outT = args.Length > 2 && double.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var b) ? b : 15;
+                return await Smoke(args[0], inT, outT);
+            }
+
             Console.WriteLine("=== REPLAYX bal-volgen test (echte code, echte ffmpeg) ===\n");
             if (!SetupFfmpeg()) return 1;
 

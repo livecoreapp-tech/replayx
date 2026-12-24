@@ -176,7 +176,7 @@ public sealed class RecorderService : IDisposable
                 string outPattern = Path.Combine(Services.AppPaths.VideoBufferDir, "seg_%05d.mp4");
                 return
                     $"-y -hide_banner -loglevel error -fflags +genpts {input} {vf}" +
-                    $"{FFmpegLocator.EncodeArgs(enc, s.VideoBitrateKbps, fps)} -g {fps * 2} -pix_fmt yuv420p " +
+                    $"{FFmpegLocator.EncodeArgs(enc, s.VideoBitrateKbps, fps)} -g {fps * 2} -pix_fmt yuv420p -r {fps} " +
                     $"-f segment -segment_time {SegmentSeconds} -segment_format mp4 " +
                     $"-segment_format_options movflags=+frag_keyframe+empty_moov+default_base_moof:frag_duration=1000000 " +
                     $"-reset_timestamps 1 " +
