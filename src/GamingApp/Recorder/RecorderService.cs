@@ -56,6 +56,9 @@ public sealed class RecorderService : IDisposable
     public int SegmentSeconds { get; private set; } = 10;
     public event Action<string> StatusChanged;
 
+    /// <summary>Gaat aan/uit als de opname start of stopt (o.a. voor het bal-volgen preview-venster).</summary>
+    public event Action<bool> RecordingChanged;
+
     public RecorderService(IRecorderEnvironment env) => _env = env;
 
     private void SetStatus(string s)
@@ -218,7 +221,7 @@ public sealed class RecorderService : IDisposable
             _proc.Exited += (_, _) => OnExited(encoder);
             _launchedUtc = DateTime.UtcNow;
             _capturedHwnd = s.CaptureMode == "window" ? _env.GetCaptureWindowHandle() : IntPtr.Zero;
-            IsRecording = true;
+            SetRecording(true);
             _run = true;
             if (_watcher is not { IsAlive: true })
             {
@@ -238,7 +241,7 @@ public sealed class RecorderService : IDisposable
             LastError = ex.Message;
             SetStatus("Fout: " + ex.Message);
             App.Log("REC", "start failed: " + ex);
-            IsRecording = false;
+            SetRecording(false);
             return false;
         }
     }
@@ -246,7 +249,7 @@ public sealed class RecorderService : IDisposable
     private void OnExited(string encoder)
     {
         if (!_run) return;
-        IsRecording = false;
+        SetRecording(false);
         if (!encoder.Equals("libx264", StringComparison.OrdinalIgnoreCase) && !_forceLibx264)
         {
             _forceLibx264 = true;
@@ -279,6 +282,16 @@ public sealed class RecorderService : IDisposable
             return $"-f gdigrab -framerate {fps} -draw_mouse {(s.CaptureMouse ? 1 : 0)} -i \"hwnd={(long)hwnd}\"";
         }
         return $"-f gdigrab -framerate {fps} -draw_mouse {(s.CaptureMouse ? 1 : 0)} -i desktop";
+    }
+
+    /// <summary>De ffmpeg-invoer die de recorder gebruikt (hetzelfde gamevenster of bureau­blad).</summary>
+    public string LiveCaptureInput() => BuildInput(_env.Settings, out _);
+
+    private void SetRecording(bool value)
+    {
+        if (IsRecording == value) return;
+        IsRecording = value;
+        try { RecordingChanged?.Invoke(value); } catch { }
     }
 
     private void Watch()
@@ -417,7 +430,7 @@ public sealed class RecorderService : IDisposable
         _proc = null;
         var t = _watcher;
         if (t is { IsAlive: true }) t.Join(1000);
-        IsRecording = false;
+        SetRecording(false);
     }
 
     public void Dispose() => Stop();

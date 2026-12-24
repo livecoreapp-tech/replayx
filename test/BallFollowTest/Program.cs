@@ -15,6 +15,8 @@ namespace BallFollowTest
     /// 3. export via EditorExporter met de animatie; de uitvoerframes moeten bewegen
     ///    zodat het vierkant centraaler komt te staan (crop volgt daadwerkelijk)
     /// 4. video zonder oranje → geen spoor, export werkt nog steeds (graceful fallback)
+    /// 6. LiveDetector (preview-venster) volgt de bal frame voor frame
+    /// 7. BallFollow past automatisch de volgende uitsnijding toe op clips (ClipService)
     /// </summary>
     internal static class Program
     {
@@ -235,6 +237,71 @@ namespace BallFollowTest
                 Width = 1280, Height = 720, Fps = 30
             }, _ => { }, CancellationToken.None);
             Check(res2.Ok, "export zonder bal geslaagd" + (res2.Ok ? "" : ": " + res2.Error));
+
+            // ── 6. live-detector (zoals het preview-venster die gebruikt) ──
+            Console.WriteLine("\nStap 6: live-detector volgt de bal frame voor frame");
+            {
+                string allRaw = Path.Combine(dir, "all8.raw");
+                var genAll = Ff($"-y -hide_banner -loglevel error -i \"{ball}\" -vf fps=8,scale=256:144 -f rawvideo -pix_fmt rgb24 \"{allRaw}\"");
+                Check(genAll.Code == 0 && File.Exists(allRaw), "8 fps-reeks gemaakt");
+                var bytes = File.ReadAllBytes(allRaw);
+                int fs = 256 * 144 * 3;
+                int frames = bytes.Length / fs;
+                var live = new BallTracker.LiveDetector(256, 144);
+                var buf = new byte[fs];
+                int hits = 0, n1 = 0, n3 = 0;
+                double sx1 = 0, sx3 = 0;
+                for (int i = 0; i < frames; i++)
+                {
+                    Array.Copy(bytes, (long)i * fs, buf, 0, fs);
+                    if (!live.Step(buf, out double x, out double y)) continue;
+                    hits++;
+                    double t = i / 8.0;
+                    if (t >= 0.75 && t <= 1.5) { sx1 += x; n1++; }
+                    else if (t >= 2.75 && t <= 3.5) { sx3 += x; n3++; }
+                }
+                Check(frames >= 40, $"frames gelezen: {frames}");
+                Check(hits >= frames * 0.8,
+                    $"live-dekking {hits}/{frames} ({100.0 * hits / Math.Max(1, frames):0}%)");
+                Check(n1 > 0 && Math.Abs(sx1 / n1 - 240.0 / 1280) < 0.10,
+                    n1 > 0 ? $"t≈1s live: x={sx1 / n1:0.000} (verwacht 0.188)" : "geen detecties rond t=1s");
+                Check(n3 > 0 && Math.Abs(sx3 / n3 - 540.0 / 1280) < 0.10,
+                    n3 > 0 ? $"t≈3s live: x={sx3 / n3:0.000} (verwacht 0.422)" : "geen detecties rond t=3s");
+            }
+
+            // ── 7. auto-clip krijgt automatisch de volgende uitsnijding ─────
+            Console.WriteLine("\nStap 7: auto-clip volgt de bal (zoals ClipService het toepast)");
+            Check(BallFollow.IsFollowedGame("Rocket League"), "Rocket League valt onder bal volgen");
+            Check(!BallFollow.IsFollowedGame("Counter-Strike 2"), "andere games vallen er niet onder");
+            Check(!BallFollow.IsFollowedGame(null), "lege gamenaam valt er niet onder");
+
+            string clipRl = Path.Combine(dir, "clip_rl.mp4");
+            File.Copy(ball, clipRl, true);
+            var (cw0, ch0) = FFmpegLocator.ProbeResolution(clipRl);
+            bool applied = await BallFollow.ApplyToClipAsync(clipRl, 12000, 60, "libx264");
+            Check(applied, "clip bijgewerkt met bal volgen");
+            if (applied)
+            {
+                var (cw1, ch1) = FFmpegLocator.ProbeResolution(clipRl);
+                Check(cw0 == cw1 && ch0 == ch1, $"resolutie behouden ({cw1}x{ch1})");
+                string rawClip = Path.Combine(dir, "f_clip.raw");
+                if (ExtractFrameRgb(clipRl, 3, rawClip))
+                {
+                    var rgb = File.ReadAllBytes(rawClip);
+                    bool found = BallTracker.DetectBall(rgb, 256, 144, out double cx, out double cy);
+                    Check(found && Math.Abs(cx - 0.5) < 0.12 && Math.Abs(cy - 0.5) < 0.12,
+                        found ? $"clip t=3s gecentreerd op bal: x={cx:0.000}, y={cy:0.000}"
+                              : "clip t=3s bal niet herkend");
+                }
+                else Check(false, "frame uit de bijgewerkte clip lezen");
+            }
+
+            string clipNo = Path.Combine(dir, "clip_noball.mp4");
+            File.Copy(noBall, clipNo, true);
+            long sizeBefore = new FileInfo(clipNo).Length;
+            bool appliedNone = await BallFollow.ApplyToClipAsync(clipNo, 12000, 60, "libx264");
+            Check(!appliedNone && new FileInfo(clipNo).Length == sizeBefore,
+                "clip zonder bal blijft ongewijzigd");
 
             Console.WriteLine("\n=== " + (_failures == 0 ? "ALLE TESTS GESLAAGD" : _failures + " TEST(S) MISLUKT") + " ===");
             Console.WriteLine("Testbestanden: " + dir);

@@ -198,7 +198,7 @@ public static class BallTracker
                     if (need > 0) continue;
 
                     frames++;
-                    if (DetectStep(buf, st, mask, visited, stack, cands, out double cx, out double cy))
+                    if (DetectStep(buf, W, H, st, mask, visited, stack, cands, out double cx, out double cy))
                         found.Add((a + t, cx, cy));
                     t += 1.0 / SampleFps;
                     off = 0;
@@ -229,11 +229,11 @@ public static class BallTracker
     }
 
     /// <summary>Detecteert de bal in één frame met voorspelling; bijwerken van de staat.</summary>
-    private static bool DetectStep(byte[] rgb, FollowState st, bool[] mask, bool[] visited, int[] stack,
-        List<Cand> cands, out double x, out double y)
+    private static bool DetectStep(byte[] rgb, int w, int h, FollowState st, bool[] mask, bool[] visited,
+        int[] stack, List<Cand> cands, out double x, out double y)
     {
         x = y = 0;
-        FindCandidates(rgb, W, H, mask, visited, stack, cands);
+        FindCandidates(rgb, w, h, mask, visited, stack, cands);
         if (cands.Count == 0) { st.MissStreak++; return false; }
 
         Cand pick = null;
@@ -440,5 +440,37 @@ public static class BallTracker
         x = best.X;
         y = best.Y;
         return true;
+    }
+
+    /// <summary>
+    /// Stateful detector voor het live preview-venster: dezelfde logica als de analyse
+    /// (voorspelling, occlusie-handling), maar per frame met eigen staat en buffers.
+    /// </summary>
+    public sealed class LiveDetector
+    {
+        private readonly FollowState _st = new();
+        private readonly bool[] _mask;
+        private readonly bool[] _visited;
+        private readonly int[] _stack;
+        private readonly List<Cand> _cands = new(32);
+        private readonly int _w;
+        private readonly int _h;
+
+        public LiveDetector(int width, int height)
+        {
+            _w = Math.Max(8, width);
+            _h = Math.Max(8, height);
+            _mask = new bool[_w * _h];
+            _visited = new bool[_w * _h];
+            _stack = new int[_w * _h];
+        }
+
+        /// <summary>Verwerkt één RGB24-frame en retourneert de genormaliseerde balpositie 0..1.</summary>
+        public bool Step(byte[] rgb24, out double x, out double y)
+        {
+            x = y = 0;
+            if (rgb24 == null || rgb24.Length < _w * _h * 3) return false;
+            return DetectStep(rgb24, _w, _h, _st, _mask, _visited, _stack, _cands, out x, out y);
+        }
     }
 }

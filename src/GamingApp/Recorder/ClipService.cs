@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using GamingApp.Models;
 using GamingApp.Services;
+using GamingApp.Services.Editor;
 
 namespace GamingApp.Recorder;
 
@@ -122,13 +123,20 @@ public sealed class ClipService
                 App.Log("CLIP", $"mux in={joinedVideo} segs={vsegs.Count} vOff={vOff:0.###} dur={dur:0.###} enc={encoder}");
                 int clipFps = Math.Clamp(_env.Settings.Fps, 10, 120);
                 int clipBitrate = Math.Clamp(_env.Settings.VideoBitrateKbps, 500, 100000);
+                string usedEncoder = encoder;
                 var mux = RunMux(ff, joinedVideo, vOff, joinedAudio, aOff, dur, rawOut, encoder, clipBitrate, clipFps);
                 if (mux.Code != 0)
                 {
+                    usedEncoder = "libx264";
                     mux = RunMux(ff, joinedVideo, vOff, joinedAudio, aOff, dur, rawOut, "libx264", clipBitrate, clipFps);
                 }
                 if (mux.Code != 0 || !File.Exists(rawOut) || new FileInfo(rawOut).Length < 1024)
                     throw new Exception($"Clip export mislukt (rc={mux.Code}): {mux.Output.Trim()}");
+
+                // Bal volgen: alleen Rocket League, altijd automatisch. De uitsnijding volgt
+                // de bal; faalt de detectie dan blijft de rauwe clip behouden.
+                if (BallFollow.IsFollowedGame(game))
+                    BallFollow.ApplyToClipAsync(rawOut, clipBitrate, clipFps, usedEncoder).GetAwaiter().GetResult();
 
                 string thumb = Path.Combine(AppPaths.ThumbDir, Guid.NewGuid().ToString("N") + ".jpg");
                 ProcessHelper.Run(ff.FfmpegPath,

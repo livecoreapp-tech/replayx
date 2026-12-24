@@ -11,6 +11,7 @@ using GamingApp.Hotkeys;
 using GamingApp.Models;
 using GamingApp.Recorder;
 using GamingApp.Services;
+using GamingApp.Services.Editor;
 
 namespace GamingApp;
 
@@ -41,6 +42,7 @@ public sealed class AppRuntime : IRecorderEnvironment
     /// <summary>Executable waarop de FPS-meting nu is gericht (leeg als er geen game actief is).</summary>
     public string ActiveExecutable => _fpsTargetExecutable;
     private FpsHudWindow FpsHud { get; set; }
+    private BallFollowPreviewWindow _ballPreview;
     private DispatcherTimer _fpsOverlayTimer;
     private string _fpsTargetExecutable = "";
 
@@ -61,6 +63,32 @@ public sealed class AppRuntime : IRecorderEnvironment
     private int _updateInstalling;
     private int _lastUpdateStep = -1;
     private float[] _clipPcm;
+
+    /// <summary>Voert iets uit op de UI-thread (voor vensters die vanuit services komen).</summary>
+    private void OnUi(Action a)
+    {
+        try
+        {
+            var d = System.Windows.Application.Current?.Dispatcher;
+            if (d == null || d.CheckAccess()) a();
+            else d.InvokeAsync(a);
+        }
+        catch { }
+    }
+
+    /// <summary>Bal-volgen preview: alleen zichtbaar tijdens het opnemen van Rocket League.</summary>
+    private void UpdateBallPreview()
+    {
+        try
+        {
+            if (_ballPreview == null) return;
+            bool want = Recorder != null && Recorder.IsRecording &&
+                        BallFollow.IsFollowedGame(Detector?.Current?.Name);
+            if (want) _ballPreview.ShowPreview(Recorder.LiveCaptureInput());
+            else _ballPreview.HidePreview();
+        }
+        catch (Exception ex) { App.Log("REC", "bal-preview: " + ex.Message); }
+    }
 
     public void Initialize()
     {
@@ -111,6 +139,11 @@ public sealed class AppRuntime : IRecorderEnvironment
             if (Settings.SyncToServer) _ = Sync.PushClipAsync(c);
             StateChanged?.Invoke();
         };
+
+        // Bal volgen: live preview tijdens het opnemen (alleen Rocket League).
+        _ballPreview = new BallFollowPreviewWindow();
+        Recorder.RecordingChanged += _ => OnUi(UpdateBallPreview);
+        Detector.GameChanged += _ => OnUi(UpdateBallPreview);
 
         _ = Task.Run(() =>
         {

@@ -95,7 +95,9 @@ public static class FFmpegLocator
             var exe = Path.Combine(dir, "ffprobe.exe");
             if (File.Exists(exe)) { info.FfprobePath = exe; break; }
         }
-        info.FfprobePath ??= FindInPath("ffprobe.exe") ?? "";
+        // let op: FfprobePath is standaard "" (niet null) — ??= zou FindInPath overslaan
+        if (string.IsNullOrEmpty(info.FfprobePath))
+            info.FfprobePath = FindInPath("ffprobe.exe") ?? "";
 
         try
         {

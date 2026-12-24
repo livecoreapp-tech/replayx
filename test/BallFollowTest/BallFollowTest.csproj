@@ -12,6 +12,7 @@
 
   <!-- Echte productcode, ongewijzigd, gecompileerd in de test -->
   <ItemGroup>
+    <Compile Include="..\..\src\GamingApp\Services\Editor\BallFollow.cs" Link="Product\BallFollow.cs" />
     <Compile Include="..\..\src\GamingApp\Services\Editor\BallTracker.cs" Link="Product\BallTracker.cs" />
     <Compile Include="..\..\src\GamingApp\Services\Editor\EditorExporter.cs" Link="Product\EditorExporter.cs" />
     <Compile Include="..\..\src\GamingApp\Services\Editor\EditorModels.cs" Link="Product\EditorModels.cs" />
