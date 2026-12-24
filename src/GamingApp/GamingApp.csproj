@@ -13,9 +13,9 @@
     <AssemblyTitle>REPLAYX - Game Recorder</AssemblyTitle>
     <ApplicationTitle>REPLAYX</ApplicationTitle>
     <ApplicationIcon>Assets\replayx.ico</ApplicationIcon>
-    <Version>1.0.17</Version>
-    <AssemblyVersion>1.0.17.0</AssemblyVersion>
-    <FileVersion>1.0.17.0</FileVersion>
+    <Version>1.0.18</Version>
+    <AssemblyVersion>1.0.18.0</AssemblyVersion>
+    <FileVersion>1.0.18.0</FileVersion>
     <!-- Alles (dll's) draait in één EXE; ffmpeg blijft een los mapje naast de EXE. -->
     <PublishSingleFile>true</PublishSingleFile>
     <ApplicationManifest>app.manifest</ApplicationManifest>
