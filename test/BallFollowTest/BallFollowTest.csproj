@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>BallFollowTest</AssemblyName>
+    <RootNamespace>BallFollowTest</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Echte productcode, ongewijzigd, gecompileerd in de test -->
+  <ItemGroup>
+    <Compile Include="..\..\src\GamingApp\Services\Editor\BallTracker.cs" Link="Product\BallTracker.cs" />
+    <Compile Include="..\..\src\GamingApp\Services\Editor\EditorExporter.cs" Link="Product\EditorExporter.cs" />
+    <Compile Include="..\..\src\GamingApp\Services\Editor\EditorModels.cs" Link="Product\EditorModels.cs" />
+    <Compile Include="..\..\src\GamingApp\Services\FFmpegLocator.cs" Link="Product\FFmpegLocator.cs" />
+  </ItemGroup>
+
+</Project>

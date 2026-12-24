@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using GamingApp.Models;
 using GamingApp.Services;
+using GamingApp.Services.Editor;
 
 namespace GamingApp.Pages;
 
@@ -89,7 +91,7 @@ public partial class ClipPlaybackWindow : Window
         PlayPauseButton.Content = "▶";
     }
 
-    private void Export_Click(object sender, RoutedEventArgs e)
+    private async void Export_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
@@ -107,8 +109,24 @@ public partial class ClipPlaybackWindow : Window
             // is nog niet aanwezig, dus er wordt geen neppe premiumstatus ingesteld.
             var ff = FFmpegLocator.Get();
             if (!ff.Available) throw new InvalidOperationException("FFmpeg is niet beschikbaar.");
-            var args = $"-y -hide_banner -loglevel error -i \"{_preview}\" -vf \"drawtext=text='REPLAYX':fontcolor=white@0.72:fontsize=28:x=w-tw-28:y=h-th-28:box=1:boxcolor=0x000000@0.45:boxborderw=8\" -c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 192k \"{dialog.FileName}\"";
-            var (code, output) = ProcessHelper.Run(ff.FfmpegPath, args, 600000);
+
+            // Bal volgen (altijd aan): analyseer waar de bal is; stil falen = gewoon exporteren.
+            string follow = "";
+            try
+            {
+                double dur = FFmpegLocator.ProbeDuration(_preview);
+                if (dur > 0.5)
+                {
+                    var track = await BallTracker.PrefetchAsync(_preview, 0, dur);
+                    follow = EditorExporter.BallFollowFilter(track, 0, 1);
+                }
+            }
+            catch { }
+
+            const string watermark = "drawtext=text='REPLAYX':fontcolor=white@0.72:fontsize=28:x=w-tw-28:y=h-th-28:box=1:boxcolor=0x000000@0.45:boxborderw=8";
+            string chain = follow.Length > 0 ? follow + "," + watermark : watermark;
+            var args = $"-y -hide_banner -loglevel error -i \"{_preview}\" -vf \"{chain}\" -c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 192k \"{dialog.FileName}\"";
+            var (code, output) = await Task.Run(() => ProcessHelper.Run(ff.FfmpegPath, args, 600000));
             if (code != 0 || !File.Exists(dialog.FileName))
                 throw new InvalidOperationException(output.Length > 500 ? output[..500] : output);
             App.Runtime?.Notify("Clip gedownload met REPLAYX-watermerk.");

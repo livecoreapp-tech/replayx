@@ -24,7 +24,11 @@ public static class EditorPreview
             int n = Interlocked.Increment(ref _frame);
             string outPath = Path.Combine(TempDir, $"prev_{n % 4}.jpg");
 
-            var filters = EditorExporter.BuildVisualChain(seg, 0, 0, 0, false);
+            var track = BallTracker.TryGet(seg.MediaPath, seg.In, seg.Out);
+            if (track == null && seg.Out - seg.In >= 0.5)
+                _ = BallTracker.PrefetchAsync(seg.MediaPath, seg.In, seg.Out, lowPriority: true);
+
+            var filters = EditorExporter.BuildVisualChain(seg, 0, 0, 0, false, track, srcTime);
             var parts = new System.Collections.Generic.List<string>();
             if (filters.Length > 0) parts.Add(filters);
             parts.Add("scale=1280:720:force_original_aspect_ratio=decrease");

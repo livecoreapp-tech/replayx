@@ -126,6 +126,8 @@ public static class EditorExporter
     {
         try
         {
+            // Bal volgen: bepaal vooraf waar de bal is (alleen video; stil bij falen).
+            await BallTracker.PrefetchProjectAsync(req.Project, ct);
             string args = BuildCommand(req, out double est, out string err);
             if (args == null) return new ExportResult { Ok = false, Error = err };
             return await Task.Run(() => RunFfmpeg(args, est, progress, ct), ct);
@@ -135,7 +137,10 @@ public static class EditorExporter
     }
 
     /// <summary>Beeldketen van een segment (zonder trim/snelheid) — ook gebruikt voor het live voorbeeld.</summary>
-    public static string BuildVisualChain(EditSegment s, int targetW, int targetH, int fps, bool includeTimeBased)
+    /// <param name="track">Baanpad van de bal voor "bal volgen" (altijd aan; null = geen uitsnijding).</param>
+    /// <param name="followAtSrcTime">Voorbeeld-modus: statische uitsnijding op deze brontijd.</param>
+    public static string BuildVisualChain(EditSegment s, int targetW, int targetH, int fps, bool includeTimeBased,
+        BallTracker.Track track = null, double? followAtSrcTime = null)
     {
         var v = new StringBuilder();
         if (s.Rotation == 90) v.Append("transpose=1");
@@ -149,6 +154,21 @@ public static class EditorExporter
         }
         if (s.FlipH) { if (v.Length > 0) v.Append(','); v.Append("hflip"); }
         if (s.FlipV) { if (v.Length > 0) v.Append(','); v.Append("vflip"); }
+
+        // Bal volgen (altijd aan): uitsnijding die meebeweegt met de bal.
+        // Bij rotatie slaan we over — de baankoördinaten zijn dan gedraaid.
+        if (s.Rotation == 0)
+        {
+            string follow = followAtSrcTime.HasValue
+                ? BallFollowAtTime(track, followAtSrcTime.Value, s.Zoom, s.FlipH, s.FlipV)
+                : BallFollowFilter(track, s.In, s.Speed, s.Zoom, s.FlipH, s.FlipV);
+            if (follow.Length > 0)
+            {
+                if (v.Length > 0) v.Append(',');
+                v.Append(follow);
+            }
+        }
+
         if (targetW > 0 && targetH > 0)
         {
             if (v.Length > 0) v.Append(',');
@@ -183,6 +203,112 @@ public static class EditorExporter
             if (draw != null) { if (v.Length > 0) v.Append(','); v.Append(draw); }
         }
         return v.ToString();
+    }
+
+    // ───────────────────── bal volgen (altijd aan) ─────────────────────
+
+    /// <summary>Uitsnijding = 75% van het beeld (1.33x zoom) — genoeg om te volgen, niet te strak.</summary>
+    public const double BallCropFrac = 0.75;
+
+    /// <summary>
+    /// Animeerde uitsnijding die de bal volgt (voor export). De tijd t loopt in de
+    /// filterketen vanaf 0 ná trim/snelheid, dus brontijden worden naar outputtijd
+    /// omgerekend. Posities worden getransformeerd door eventuele zoom/spiegeling.
+    /// </summary>
+    public static string BallFollowFilter(BallTracker.Track track, double inT, double speed,
+        double zoom = 1, bool flipH = false, bool flipV = false)
+    {
+        if (track == null || !track.Usable) return "";
+        speed = Math.Clamp(speed, 0.25, 4);
+        double a = Math.Max(0, inT);
+
+        var ot = new List<double>(track.T.Length);
+        var ox = new List<double>(track.T.Length);
+        var oy = new List<double>(track.T.Length);
+        double prev = double.MinValue;
+        for (int i = 0; i < track.T.Length; i++)
+        {
+            double tout = (track.T[i] - a) / speed;
+            if (tout < 0 || tout <= prev) continue;
+            prev = tout;
+            double bx = track.X[i], by = track.Y[i];
+            TransformFollow(ref bx, ref by, zoom, flipH, flipV);
+            ot.Add(tout);
+            ox.Add(bx);
+            oy.Add(by);
+        }
+        if (ot.Count < 2) return "";
+
+        // max ~80 sleutelpunten houdt de uitdrukking compact
+        int stride = Math.Max(1, (int)Math.Ceiling(ot.Count / 80.0));
+        if (stride > 1)
+        {
+            var it = new List<double>();
+            var ix = new List<double>();
+            var iy = new List<double>();
+            for (int i = 0; i < ot.Count; i += stride) { it.Add(ot[i]); ix.Add(ox[i]); iy.Add(oy[i]); }
+            if (it[^1] != ot[^1]) { it.Add(ot[^1]); ix.Add(ox[^1]); iy.Add(oy[^1]); }
+            ot = it; ox = ix; oy = iy;
+        }
+
+        string ex = Piecewise(ot, ox);
+        string ey = Piecewise(ot, oy);
+        double c = BallCropFrac;
+        // x = balpositie minus halve uitsnijding, binnen de randen geklemd
+        // (ffmpeg kent geen clamp(); min/max wel)
+        return $"crop=w=iw*{F(c)}:h=ih*{F(c)}:" +
+               $"x=iw*min(max(({ex})-{F(c / 2)}\\,0)\\,{F(1 - c)}):" +
+               $"y=ih*min(max(({ey})-{F(c / 2)}\\,0)\\,{F(1 - c)})";
+    }
+
+    /// <summary>Statische uitsnijding op één brontijd (voor het live voorbeeld tijdens scrubben).</summary>
+    public static string BallFollowAtTime(BallTracker.Track track, double srcTime,
+        double zoom = 1, bool flipH = false, bool flipV = false)
+    {
+        if (track == null || !track.Usable || track.T.Length == 0) return "";
+        double t = Math.Clamp(srcTime, track.T[0], track.T[^1]);
+        int i = 0;
+        while (i + 1 < track.T.Length && track.T[i + 1] < t) i++;
+        double bx = track.X[i], by = track.Y[i];
+        if (i + 1 < track.T.Length)
+        {
+            double span = track.T[i + 1] - track.T[i];
+            double f = span <= 1e-9 ? 0 : (t - track.T[i]) / span;
+            bx += (track.X[i + 1] - track.X[i]) * f;
+            by += (track.Y[i + 1] - track.Y[i]) * f;
+        }
+        TransformFollow(ref bx, ref by, zoom, flipH, flipV);
+        double c = BallCropFrac;
+        double ox = Math.Clamp(bx - c / 2, 0, 1 - c);
+        double oy = Math.Clamp(by - c / 2, 0, 1 - c);
+        return $"crop=w=iw*{F(c)}:h=ih*{F(c)}:x=iw*{F(ox)}:y=ih*{F(oy)}";
+    }
+
+    /// <summary>Baankoördinaat omrekenen naar de ruimte ná de gecentreerde zoom-crop en spiegelingen.</summary>
+    private static void TransformFollow(ref double bx, ref double by, double zoom, bool flipH, bool flipV)
+    {
+        if (zoom > 1.01)
+        {
+            bx = (bx - 0.5) * zoom + 0.5;
+            by = (by - 0.5) * zoom + 0.5;
+        }
+        if (flipH) bx = 1 - bx;
+        if (flipV) by = 1 - by;
+    }
+
+    /// <summary>Stuksgewijs lineaire uitdrukking over t: if(lt(t\,t1)\,...\,laatste waarde).</summary>
+    private static string Piecewise(List<double> t, List<double> v)
+    {
+        var sb = new StringBuilder();
+        for (int i = 0; i < t.Count - 1; i++)
+        {
+            double dt = t[i + 1] - t[i];
+            double slope = Math.Abs(dt) < 1e-9 ? 0 : (v[i + 1] - v[i]) / dt;
+            sb.Append($"if(lt(t\\,{F(t[i + 1])})\\,{F(v[i])}+(t-{F(t[i])})*{F(slope)}\\,");
+        }
+        sb.Append(F(v[^1]));
+        sb.Append(new string(')', t.Count - 1));
+        return sb.ToString();
     }
 
     private static IEnumerable<string> AdjustFilters(EditSegment s)
@@ -308,7 +434,8 @@ public static class EditorExporter
             var v = new StringBuilder();
             v.Append($"[{i}:v]trim=start={F(inT)}:end={F(outT)},setpts=(PTS-STARTPTS)");
             if (Math.Abs(speed - 1) > 0.001) v.Append($"/{F(speed)}");
-            var chain = BuildVisualChain(s, (int)targetW, (int)targetH, req.Fps, true);
+            var chain = BuildVisualChain(s, (int)targetW, (int)targetH, req.Fps, true,
+                BallTracker.TryGet(m.Path, s.In, s.Out));
             if (chain.Length > 0) v.Append(',').Append(chain);
             v.Append($"[v{k}]");
             parts.Add(v.ToString());
