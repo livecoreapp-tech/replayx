@@ -591,7 +591,8 @@ public partial class AudioMixerPage : UserControl, IAppPage
         };
         outCombo.Items.Add(new ComboItem("Kies uitvoer...", ""));
         foreach (var o in Engine.State.Outputs)
-            outCombo.Items.Add(new ComboItem(o.Name, o.Key));
+            if (o.Key != AudioEngine.RecordingKey) // virtuele bus: geen geluid, niet testbaar
+                outCombo.Items.Add(new ComboItem(o.Name, o.Key));
         var sel = outCombo.Items.Cast<ComboItem>().FirstOrDefault(c => (string)c.Value == state.MonitorKey);
         outCombo.SelectedItem = sel ?? outCombo.Items[0];
         strip.MonitorOut = outCombo;
@@ -684,11 +685,15 @@ public partial class AudioMixerPage : UserControl, IAppPage
             string originalKey = state.MonitorKey;
             double originalVol = state.MonitorVolume;
             string testKey = outCombo.SelectedItem is ComboItem ci ? (string)ci.Value : "";
-            if (testKey.Length == 0 && Engine.State.Outputs.Count > 0)
+            if (testKey.Length == 0)
             {
-                testKey = Engine.State.Outputs[0].Key;
-                var testOut = outCombo.Items.Cast<ComboItem>().FirstOrDefault(c => (string)c.Value == testKey);
-                if (testOut != null) outCombo.SelectedItem = testOut;
+                var fallback = Engine.State.Outputs.FirstOrDefault(o => o.Key != AudioEngine.RecordingKey);
+                if (fallback != null)
+                {
+                    testKey = fallback.Key;
+                    var testOut = outCombo.Items.Cast<ComboItem>().FirstOrDefault(c => (string)c.Value == testKey);
+                    if (testOut != null) outCombo.SelectedItem = testOut;
+                }
             }
             if (testKey.Length == 0)
             {

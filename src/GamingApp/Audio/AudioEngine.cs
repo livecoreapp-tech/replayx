@@ -339,6 +339,7 @@ public sealed class AudioEngine : IDisposable
     public string GetOutputStatus(int i)
     {
         if (i < 0 || i >= State.Outputs.Count) return "";
+        if (State.Outputs[i].Key == RecordingKey) return "Virtuele bus (opname, geen speakers)";
         return _devices[i]?.Status ?? "Gestopt";
     }
 
@@ -636,8 +637,14 @@ public sealed class AudioEngine : IDisposable
             if (idx >= State.Outputs.Count) return;
             var st = State.Outputs[idx];
             _outRings[idx].Clear();
-            var dev = new OutputDevice(_outRings[idx]);
-            dev.Open(st.DeviceId);
+            // De recording-bus is virtueel: nooit een fysiek apparaat openen. Zonder dit
+            // opent hij de standaard speakers en hoor je je eigen microfoon continu terug.
+            OutputDevice dev = null;
+            if (st.Key != RecordingKey)
+            {
+                dev = new OutputDevice(_outRings[idx]);
+                dev.Open(st.DeviceId);
+            }
             var old = _devices[idx];
             _devices[idx] = dev;
             try { old?.Dispose(); } catch { }
