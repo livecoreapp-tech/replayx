@@ -223,6 +223,7 @@ public partial class ClipsPage : UserControl, IAppPage
             Background = (Brush)FindResource("B.Panel2"),
             ClipToBounds = true
         };
+        var thumbGrid = new Grid();
         if (!string.IsNullOrEmpty(c.ThumbnailPath) && File.Exists(c.ThumbnailPath))
         {
             try
@@ -233,21 +234,50 @@ public partial class ClipsPage : UserControl, IAppPage
                 bi.DecodePixelWidth = 640;
                 bi.UriSource = new Uri(c.ThumbnailPath);
                 bi.EndInit();
-                thumb.Child = new Image { Source = bi, Stretch = Stretch.UniformToFill };
+                thumbGrid.Children.Add(new Image { Source = bi, Stretch = Stretch.UniformToFill });
             }
             catch { }
         }
         else
         {
-            thumb.Child = new TextBlock
+            thumbGrid.Children.Add(new TextBlock
             {
                 Text = "▶",
                 FontSize = 34,
                 Foreground = (Brush)FindResource("B.Muted"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
-            };
+            });
         }
+
+        // Favoriet-stertje: rechtsonder óver de clip-afbeelding (klikbaar, zonder afspelen).
+        var starChip = new Border
+        {
+            Width = 30,
+            Height = 30,
+            CornerRadius = new CornerRadius(15),
+            Background = new SolidColorBrush(Color.FromArgb(175, 0, 0, 0)),
+            BorderBrush = (Brush)FindResource("B.Line"),
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 8, 8),
+            Cursor = Cursors.Hand,
+            Child = new TextBlock
+            {
+                Text = c.Favorite ? "★" : "☆",
+                FontSize = 15,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource(c.Favorite ? "B.Warn" : "B.Text"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+        starChip.MouseLeftButtonDown += (_, e) => e.Handled = true; // geen sleep/dubbelklik op de kaart
+        starChip.MouseLeftButtonUp += (_, e) => { e.Handled = true; ToggleFav(c); };
+        starChip.ToolTip = c.Favorite ? "Uit favorieten halen" : "Aan favorieten toevoegen";
+        thumbGrid.Children.Add(starChip);
+        thumb.Child = thumbGrid;
         root.Children.Add(thumb);
 
         var title = new TextBlock
@@ -272,8 +302,7 @@ public partial class ClipsPage : UserControl, IAppPage
         string resolution = c.Width > 0 && c.Height > 0 ? $"{c.Width}×{c.Height}" : "resolutie onbekend";
         root.Children.Add(new TextBlock
         {
-            Text = $"{sourceLabel}  ·  {c.DateText} {c.TimeText}  ·  {c.DurationText}  ·  {resolution}  ·  {c.SizeText}" +
-                   (c.Favorite ? "  ★" : ""),
+            Text = $"{sourceLabel}  ·  {c.DateText} {c.TimeText}  ·  {c.DurationText}  ·  {resolution}  ·  {c.SizeText}",
             Style = (Style)FindResource("Muted"),
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(0, 2, 0, 0)
@@ -286,7 +315,6 @@ public partial class ClipsPage : UserControl, IAppPage
         };
         buttons.Children.Add(MakeBtn("Afspelen", (Brush)FindResource("B.Accent2"), () => Play(c)));
         buttons.Children.Add(MakeBtn("Bewerken", (Brush)FindResource("B.Accent"), () => Edit(c)));
-        buttons.Children.Add(MakeBtn(c.Favorite ? "★" : "☆", (Brush)FindResource("B.Warn"), () => ToggleFav(c)));
         buttons.Children.Add(MakeBtn("Vault", null, () => App.Runtime?.Notify("Clip beschermd in de app-vault.")));
         buttons.Children.Add(MakeBtn("Verwijderen", (Brush)FindResource("B.Danger"), () => Delete(c)));
         root.Children.Add(buttons);
@@ -302,9 +330,27 @@ public partial class ClipsPage : UserControl, IAppPage
         });
 
         card.Child = root;
+        card.Cursor = Cursors.Hand;
+
+        // Klik op de kaart (enkel) = afspelen. Guards: niet vanaf een knop, niet na een sleep.
+        Point downPos = default;
+        long downTick = 0;
+        card.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ChangedButton == MouseButton.Left)
+            {
+                downPos = e.GetPosition(card);
+                downTick = Environment.TickCount64;
+            }
+        };
         card.MouseLeftButtonUp += (_, e) =>
         {
-            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2) Play(c);
+            if (e.ChangedButton != MouseButton.Left || e.ClickCount != 1) return;
+            if (OverInteractive(e.OriginalSource as DependencyObject, card)) return;
+            var p = e.GetPosition(card);
+            if (Environment.TickCount64 - downTick > 600 ||
+                Math.Abs(p.X - downPos.X) > 4 || Math.Abs(p.Y - downPos.Y) > 4) return;
+            Play(c);
         };
 
         var menu = new ContextMenu
@@ -313,13 +359,33 @@ public partial class ClipsPage : UserControl, IAppPage
             Foreground = (Brush)FindResource("B.Text")
         };
         menu.Items.Add(MenuItemFor("Afspelen", () => Play(c)));
+        menu.Items.Add(MenuItemFor("Bewerken", () => Edit(c)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MenuItemFor(c.Favorite ? "★ Favoriet verwijderen" : "☆ Favoriet toevoegen", () => ToggleFav(c)));
         menu.Items.Add(MenuItemFor("Hernoemen", () => Rename(c)));
         menu.Items.Add(MenuItemFor("Exporteren...", () => Export(c)));
+        menu.Items.Add(MenuItemFor("Map openen in Verkenner", () => OpenFolder(c)));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItemFor("Vault-beveiliging", () => App.Runtime?.Notify("Clip is versleuteld en alleen in REPLAYX afspeelbaar.")));
         menu.Items.Add(MenuItemFor("Verwijderen", () => Delete(c)));
         card.ContextMenu = menu;
         return card;
+    }
+
+    /// <summary>True als de klik op een knop/menu-achtig element binnen de kaart viel.</summary>
+    private static bool OverInteractive(DependencyObject source, DependencyObject boundary)
+    {
+        DependencyObject d = source;
+        while (d != null)
+        {
+            if (d is ButtonBase) return true;
+            if (ReferenceEquals(d, boundary)) return false;
+            DependencyObject next = null;
+            if (d is Visual) next = VisualTreeHelper.GetParent(d);
+            else if (d is FrameworkContentElement fce) next = fce.Parent;
+            d = next;
+        }
+        return false;
     }
 
     private static MenuItem MenuItemFor(string label, Action action)
